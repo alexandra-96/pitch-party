@@ -87,13 +87,13 @@ ol{padding-left:20px;margin:0;color:var(--dim)} ol li{margin:4px 0}
 #odBtn.ready{border-color:var(--sun);color:var(--sun)}
 #prog{position:absolute;left:0;right:0;top:0;height:4px;background:rgba(255,255,255,.06)}
 #prog i{display:block;height:100%;width:0;background:var(--coral)}
-#lyrics{position:fixed;left:50%;transform:translateX(-50%);width:min(820px,calc(100vw - 32px));padding:14px 22px;border-radius:18px;text-align:center;background:rgba(10,8,40,.72);border:1px solid rgba(255,255,255,.08);pointer-events:none}
-#l1{font-size:clamp(22px,3.4vw,36px);line-height:1.25;font-weight:800;min-height:1.25em;text-wrap:balance}
+#lyrics{position:fixed;left:0;right:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 16px;text-align:center;pointer-events:none;overflow:hidden}
+#l1{font-size:clamp(18px,2.6vw,30px);line-height:1.2;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #l1 span{color:#f6f1e7}
 #l1 span.now{background:linear-gradient(90deg,var(--voice) var(--p,0%),#f6f1e7 var(--p,0%));-webkit-background-clip:text;background-clip:text;color:transparent}
 #l1 span.hit{color:var(--hit)}
 #l1 span.miss{color:rgba(246,241,231,.4)}
-#l2{font-size:clamp(16px,2.2vw,21px);color:var(--dim);margin-top:6px;min-height:1.3em;text-wrap:balance}
+#l2{font-size:clamp(14px,1.8vw,18px);color:#b8a8f0;margin-top:4px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .res{max-width:560px;margin:4vh auto;text-align:center}
 .stars{font-size:44px;letter-spacing:6px;color:var(--sun)}
 .stars .off{color:rgba(255,255,255,.15)}
@@ -141,7 +141,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line)} td.n{text-align:right;fo
     <p class="msg" id="micMsg">Turn on the mic and hum: your note shows up here.</p>
     <span class="lbl" style="margin-top:16px">Difficulty</span>
     <div class="row seg" id="diffSeg">
-     <button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button>
+     <button data-v="just">Just sing</button><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button>
     </div>
     <span class="lbl">Lane zoom (how far ahead you can see)</span>
     <div class="row seg" id="zoomSeg">
@@ -152,7 +152,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line)} td.n{text-align:right;fo
     <span class="lbl">How to play</span>
     <ol>
      <li>The white arrow is your voice. Steer it onto the blue note bars as they reach the line. Your singing leaves a trail that turns green when you're on pitch.</li>
-     <li>Any octave counts, so kids and grown-ups can sing the same song.</li>
+     <li>Any octave counts, and on Just sing, Easy and Medium the game shifts the song's key to match your voice, so you only need to follow the melody up and down.</li>
      <li>Clear a whole gold phrase to charge Overdrive, then press Space (or tap Overdrive) for double points.</li>
      <li>Headphones help: the mic won't hear the music.</li>
      <li>If the notes don't line up with the music, tap Notes earlier / Notes later during the song (or press [ and ], with Shift for bigger jumps). Each song remembers its setting.</li>
@@ -199,11 +199,18 @@ const pc=m=>((Math.round(m)%12)+12)%12;
 const nn=m=>NAMES[pc(m)]+(Math.floor(Math.round(m)/12)-1);
 const isBlack=m=>[1,3,6,8,10].includes(pc(m));
 const fold=x=>((x%12)+18)%12-6;
-const TOL={easy:1.5,medium:0.9,hard:0.5};
+// How forgiving each level is. tol: semitones from the (key-matched) note that count as on pitch.
+// auto: match the song's key to the singer's voice. partial: credit for singing but off pitch.
+// need: seconds of singing that fill a note (long notes don't have to be held the whole way).
+const DIFF={just:{label:'Just sing',tol:99,any:1,auto:1,partial:1,need:.35,pts:.6},
+ easy:{label:'Easy',tol:3,auto:1,partial:.45,need:.5,pts:.8},
+ medium:{label:'Medium',tol:1.5,auto:1,partial:.15,need:1,pts:1},
+ hard:{label:'Hard',tol:.8,auto:0,partial:0,need:99,pts:1.5}};
+const cfgNow=()=>DIFF[prefs.diff]||DIFF.easy;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- prefs + scores (local only) ---------- */
-const prefs={name:'',diff:'medium',guide:.5,mode:'mic',zoom:'normal'};
+const prefs={name:'',diff:'easy',guide:.5,mode:'mic',zoom:'normal'};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('pp-prefs')||'{}'))}catch(e){}
 const savePrefs=()=>{try{localStorage.setItem('pp-prefs',JSON.stringify(prefs))}catch(e){}};
 let board={};try{board=JSON.parse(localStorage.getItem('pp-board')||'{}')}catch(e){}
@@ -347,11 +354,11 @@ async function play(def){
  if(song.spotify){try{spMsg('Starting Spotify…');await spSDK();spMsg('')}catch(e){spMsg(e.message,true);return}}
  song.notes.forEach(n=>{n.hit=0;n.res=null;n.on=false});
  const start=ctx.currentTime+1;
- S={song,start,score:0,combo:0,best:0,mult:1,od:0,odUntil:-9,counts:{PERFECT:0,GREAT:0,GOOD:0,MISS:0},accSum:0,idx:0,pops:[],parts:[],trail:[],lineOk:{},done:false,lastT:null,voice:null,pos:null,level:0,ref:null,act:null,heardF:0,noteF:0,lastHeard:-99,tol:TOL[prefs.diff],stars:-1,kLine:-2};
+ S={song,start,score:0,combo:0,best:0,mult:1,od:0,odUntil:-9,counts:{PERFECT:0,GREAT:0,GOOD:0,MISS:0},accSum:0,idx:0,pops:[],parts:[],trail:[],lineOk:{},done:false,lastT:null,voice:null,pos:null,level:0,ref:null,act:null,heardF:0,noteF:0,lastHeard:-99,tol:cfgNow().tol,cfg:cfgNow(),shift:0,stars:-1,kLine:-2};
  if(song.spotify){S.waiting=true;S.start=ctx.currentTime+9999;S.offset=parseFloat(ls.get('pp-off-'+song.spotify.id))||0}else scheduleGuide(song,start);
  if(song.buffer){const src=ctx.createBufferSource();src.buffer=song.buffer;src.connect(master);src.start(start);S.src=src}
  $('#menu').classList.add('hidden');$('#results').classList.add('hidden');$('#hud').classList.remove('hidden');$('#lyrics').classList.remove('hidden');
- $('#hTitle').textContent=song.title;$('#hBy').textContent=song.by+' · '+prefs.diff+(prefs.mode==='auto'?' · autoplay':'');
+ $('#hTitle').textContent=song.title;$('#hBy').textContent=song.by+' · '+cfgNow().label+(prefs.mode==='auto'?' · autoplay':'');
  if(song.spotify){try{await spApi(`/me/player/play?device_id=${spDevice}`,{method:'PUT',body:JSON.stringify({uris:[song.spotify.uri]})})}catch(e){toMenu();spMsg('Could not start the song. '+e.message,true)}}
 }
 function stopAudio(){if(!S)return;if(S.song.spotify&&spPlayer)spPlayer.pause().catch(()=>{});try{S.guide.disconnect()}catch(e){}if(S.src)try{S.src.stop()}catch(e){}}
@@ -367,12 +374,12 @@ $('#nEarly').addEventListener('click',()=>nudge(-.1));$('#nLate').addEventListen
 
 const PTS={PERFECT:100,GREAT:70,GOOD:40,MISS:0},COL={PERFECT:'#5ef2ff',GREAT:'#5ee6a0',GOOD:'#ffd23f',MISS:'#ff5a4e'};
 function judge(n,t){
- const f=Math.min(1,n.hit/Math.max(.05,n.dur*.92-.04));
- const r=f>=.8?'PERFECT':f>=.55?'GREAT':f>=.3?'GOOD':'MISS';n.res=r;n.on=false;
+ const f=Math.min(1,n.hit/Math.max(.05,Math.min(n.dur*.92-.04,S.cfg.need)));
+ const r=f>=.8?'PERFECT':f>=.5?'GREAT':f>=.2?'GOOD':'MISS';n.res=r;n.on=false;
  S.counts[r]++;S.accSum+=f;
  if(r==='MISS')S.combo=0;else{S.combo++;S.best=Math.max(S.best,S.combo)}
  S.mult=1+Math.min(3,Math.floor(S.combo/6));
- S.score+=Math.round(PTS[r]*S.mult*(t<S.odUntil?2:1)*(prefs.diff==='hard'?1.5:prefs.diff==='easy'?.8:1));
+ S.score+=Math.round(PTS[r]*S.mult*(t<S.odUntil?2:1)*S.cfg.pts);
  S.pops.push({txt:r,c:COL[r],t0:t});
  if(n.gold){S.lineOk[n.line]=(S.lineOk[n.line]??true)&&r!=='MISS';if(n.lastGold&&S.lineOk[n.line]){S.od=Math.min(1,S.od+.5);S.pops.push({txt:'+ OVERDRIVE',c:'#ffd23f',t0:t+.15})}}
 }
@@ -385,14 +392,19 @@ function update(t){
  S.voice=v;if(v!=null)S.lastHeard=t;
  let singing=false;const tj=t-.07; // the mic hears you ~70ms late
  for(let i=S.idx;i<N.length;i++){const n=N[i];if(n.t>tj)break;if(n.res)continue;
-  if(tj<=n.t+n.dur){singing=true;n.on=v!=null&&Math.abs(fold(v-n.m))<=S.tol;
-   if(n.on){n.hit+=dt;const sg=n.segs||(n.segs=[]),l=sg[sg.length-1];if(l&&tj-l[1]<.08)l[1]=tj;else sg.push([tj,tj])}}
+  if(tj<=n.t+n.dur){singing=true;const C=S.cfg,voiced=v!=null||S.level>.02;let close=false;
+   if(v!=null){const d=fold(v-n.m);
+    if(C.auto&&Math.abs(fold(d-S.shift))<4)S.shift=fold(S.shift+.02*fold(d-S.shift)); // drift the key toward the singer
+    close=Math.abs(fold(d-(C.auto?S.shift:0)))<=C.tol}
+   const credit=C.any?(voiced?1:0):close?1:voiced?C.partial:0;
+   n.on=credit>=1;
+   if(credit>0){n.hit+=dt*credit;const sg=n.segs||(n.segs=[]),l=sg[sg.length-1];if(l&&tj-l[1]<.08)l[1]=tj;else sg.push([tj,tj])}}
   else judge(n,t)}
  if(singing){S.noteF++;if(v!=null)S.heardF++}
  let act=null;for(let i=Math.max(0,S.idx-1);i<N.length;i++){const n=N[i];if(n.t-.8>t)break;if(t<=n.t+n.dur){act=n;break}}
  S.act=act;if(act)S.ref=act.m;
  const sg=S.song,ref=S.ref??(sg.lo+sg.hi)/2;
- S.pos=v==null?null:Math.max(sg.lo-.5,Math.min(sg.hi+.5,ref+fold(v-ref)));
+ S.pos=v==null?null:Math.max(sg.lo-.5,Math.min(sg.hi+.5,ref+fold(v-(S.cfg.auto?S.shift:0)-ref)));
  S.trail.push({t,p:S.pos,on:!!(act&&act.on)});while(S.trail.length&&t-S.trail[0].t>3)S.trail.shift();
  while(S.idx<N.length&&N[S.idx].res)S.idx++;
  if(t>S.song.len&&!S.done){S.done=true;setTimeout(showResults,700)}
@@ -401,7 +413,7 @@ function update(t){
 /* ---------- drawing (Fortnite-style vocal lane) ---------- */
 let idle=null;
 const starsFor=a=>a>=.9?5:a>=.75?4:a>=.6?3:a>=.4?2:a>=.2?1:0;
-function lay(){const top=62,bh=Math.round(Math.max(150,Math.min(270,H*.27)));return{top,bh,lyr:top+bh,lh:44,px:Math.round(Math.max(90,W*.2)),pps:Math.max(90,W*({close:.2,normal:.13,far:.09}[prefs.zoom]||.13))}}
+function lay(){const top=62,bh=Math.round(Math.max(150,Math.min(270,H*.27)));return{top,bh,lyr:top+bh,lh:Math.round(Math.max(76,Math.min(104,H*.11))),px:Math.round(Math.max(90,W*.2)),pps:Math.max(90,W*({close:.2,normal:.13,far:.09}[prefs.zoom]||.13))}}
 function lights(t){
  for(let i=0;i<4;i++){const x=W*(.12+.25*i),ang=Math.sin(t*.4+i*1.7)*.35,len=H*1.2;
   const gr=g.createLinearGradient(x,0,x,len);gr.addColorStop(0,i%2?'rgba(130,90,255,.22)':'rgba(94,242,255,.14)');gr.addColorStop(1,'rgba(0,0,0,0)');
@@ -426,18 +438,15 @@ function scene(song,t,live){
  g.lineCap='round';
  for(let i=i0;i<N.length;i++){const n=N[i],x0=X(n.t),x1=X(n.t+n.dur);if(x0>W+20)break;if(x1<-20)continue;
   const y=Y(n.m),c=n.gold?'#ffd23f':'#79c8ff',done=live&&n.res;
+  if(live&&!done&&S.cfg.tol<20){const zh=Math.min(S.cfg.tol,4)*(L.bh-32)/span;g.fillStyle=n.gold?'rgba(255,210,63,.10)':'rgba(121,200,255,.10)';g.fillRect(x0,y-zh,Math.max(4,x1-x0),zh*2)}
   g.globalAlpha=done?.35:1;g.lineWidth=10;g.strokeStyle=c;g.shadowColor=c;g.shadowBlur=done?0:14;line(x0+5,y,Math.max(x0+5,x1-5),y);
   g.shadowBlur=0;g.globalAlpha=1;
   if(live&&n.segs){g.strokeStyle='#5ee6a0';g.shadowColor='#5ee6a0';g.shadowBlur=10;for(const[a,b]of n.segs)line(X(a)+3,y,Math.max(X(a)+3,X(b)),y);g.shadowBlur=0}
  }
  // lyrics strip
  g.fillStyle='#3a1fa8';g.fillRect(0,L.lyr,W,L.lh);
- g.font='800 20px Outfit,sans-serif';g.textAlign='left';
- let edge=-1e9,pl=-1;
- for(const w of song.words){let x=X(w.t0);if(x>W)break;if(X(w.t1)<-200)continue;
-  if(w.line!==pl){edge=-1e9;pl=w.line}x=Math.max(x,edge+8);edge=x+g.measureText(w.txt).width;
-  const done=live&&w.notes.every(n=>n.res),hit=done&&w.notes.some(n=>n.res!=='MISS');
-  g.fillStyle=done?(hit?'#5ee6a0':'rgba(205,190,255,.4)'):t>=w.t0?'#ffffff':w.notes[0].gold?'#ffe27a':'#cdbdff';g.fillText(w.txt,x,L.lyr+29)}
+ if(live&&S.cfg.auto&&Math.abs(S.shift)>=.5){g.font='600 13px Outfit,sans-serif';g.textAlign='right';g.fillStyle='rgba(205,190,255,.8)';
+  g.fillText('Key matched to your voice ('+(S.shift>0?'+':'')+Math.round(S.shift)+')',W-14,L.lyr-10)}
  // playhead
  g.strokeStyle='rgba(140,200,255,.95)';g.lineWidth=3;g.shadowColor='#79c8ff';g.shadowBlur=12;line(L.px,L.top,L.px,L.lyr+L.lh);g.shadowBlur=0;
  if(!live)return;
@@ -473,7 +482,7 @@ function scene(song,t,live){
   g.fillText(S.level<.01?"Can't hear you. Check the mic, or sing louder":'Hearing sound, but no clear note. Try holding a steady "ooh"',W/2,ry+90)}
 }
 function kara(t){
- const sg=S.song,N=sg.notes,L=lay();$('#lyrics').style.top=(L.lyr+L.lh+98)+'px';
+ const sg=S.song,N=sg.notes,L=lay();const ly=$('#lyrics');ly.style.top=L.lyr+'px';ly.style.height=L.lh+'px';
  let cur=null;for(let i=Math.max(0,S.idx-1);i<N.length;i++){if(N[i].t+N[i].dur>t-.05){cur=N[i];break}}
  const li=cur?cur.line:-1;
  if(li!==S.kLine){S.kLine=li;const ws=sg.lineWords[li]||[];
@@ -511,7 +520,7 @@ function showResults(){
  const N=S.song.notes.length,acc=S.accSum/N,stars=starsFor(acc);
  const name=(prefs.name||'').trim()||'Singer',key=S.song.title;
  (board[key]=board[key]||[]).push({name,score:S.score,acc:Math.round(acc*100)});board[key].sort((a,b)=>b.score-a.score);board[key]=board[key].slice(0,8);saveBoard();
- $('#rSong').textContent=S.song.title+' · '+prefs.diff+(prefs.mode==='auto'?' · autoplay':'');
+ $('#rSong').textContent=S.song.title+' · '+cfgNow().label+(prefs.mode==='auto'?' · autoplay':'');
  $('#rStars').innerHTML='★'.repeat(stars)+`<span class="off">${'★'.repeat(5-stars)}</span>`;
  $('#rScore').textContent=S.score.toLocaleString();
  $('#rStats').innerHTML=[[Math.round(acc*100)+'%','in tune'],[(S.noteF?Math.round(S.heardF/S.noteF*100):0)+'%','mic heard you'],[S.counts.MISS,'missed'],[S.best,'best combo']].map(([b,s])=>`<div><b>${esc(b)}</b><small>${s}</small></div>`).join('');
