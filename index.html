@@ -52,6 +52,15 @@ input[type=range]{width:100%;accent-color:var(--voice)}
 .note-sm{font-size:14px;color:var(--dim);margin:10px 0 0}
 .file{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px dashed var(--line);cursor:pointer;font-weight:600}
 .file input{display:none}
+.spbox{padding:14px;border-radius:14px;background:rgba(30,215,96,.07);border:1px solid rgba(30,215,96,.28);margin-bottom:6px}
+.sphead{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:10px}
+.sphead b{display:block}.sphead small{color:var(--dim)}
+.spbtn{background:#1ed760;border-color:#1ed760;color:#06210f;font-weight:800}
+.spbtn:hover{background:#3be477}
+select{min-height:44px;flex:1;border-radius:12px;border:1px solid var(--line);background:#0d2328;padding:0 10px;font-size:16px}
+.song.sp{flex-wrap:wrap}.song img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+.pill{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--dim);white-space:nowrap}
+.pill.ok{background:rgba(94,230,160,.15);color:var(--hit)}
 ol{padding-left:20px;margin:0;color:var(--dim)} ol li{margin:4px 0}
 #hud{position:fixed;inset:0;pointer-events:none}
 #hud .tr{position:absolute;right:16px;top:10px;display:flex;gap:8px;align-items:center;pointer-events:auto}
@@ -109,6 +118,10 @@ td{padding:8px 6px;border-bottom:1px solid var(--line)} td.n{text-align:right;fo
   <div class="cols">
    <section class="card">
     <h2>Pick a song</h2>
+    <div id="sp" class="spbox"></div>
+    <p class="msg" id="spMsg"></p>
+    <input type="file" id="chartIn" accept=".txt" hidden>
+    <span class="lbl" style="margin-top:18px">Starter songs</span>
     <div class="songs" id="songs"></div>
     <p class="note-sm">The four starter songs are public-domain tunes with charts built in.</p>
     <div style="margin-top:18px">
@@ -138,7 +151,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line)} td.n{text-align:right;fo
      <li>The white arrow is your voice. Steer it onto the blue note bars as they reach the line. Your singing leaves a trail that turns green when you're on pitch.</li>
      <li>Any octave counts, so kids and grown-ups can sing the same song.</li>
      <li>Clear a whole gold phrase to charge Overdrive, then press Space (or tap Overdrive) for double points.</li>
-     <li>Headphones help: the mic won't hear the guide melody.</li>
+     <li>Headphones help: the mic won't hear the music.</li>
+     <li>If the notes drift from a Spotify song, press [ or ] during the song to nudge them earlier or later.</li>
     </ol>
    </section>
   </div>
@@ -320,23 +334,27 @@ function scheduleGuide(song,start){
   o.connect(e);e.connect(gg);o.start(a);o.stop(a+.05)}}
 }
 async function play(def){
- ensureCtx();
+ ensureCtx();if(spPlayer&&spPlayer.activateElement)spPlayer.activateElement();
  if(prefs.mode==='mic'&&!micOn){if(!await micStart())return}
- curDef=def;const song=def.make();
+ curDef=def;let song;try{song=def.make()}catch(e){spMsg(e.message,true);return}
+ if(song.spotify){try{spMsg('Starting Spotify…');await spSDK();spMsg('')}catch(e){spMsg(e.message,true);return}}
  song.notes.forEach(n=>{n.hit=0;n.res=null;n.on=false});
  const start=ctx.currentTime+1;
  S={song,start,score:0,combo:0,best:0,mult:1,od:0,odUntil:-9,counts:{PERFECT:0,GREAT:0,GOOD:0,MISS:0},accSum:0,idx:0,pops:[],parts:[],trail:[],lineOk:{},done:false,lastT:null,voice:null,pos:null,level:0,ref:null,act:null,heardF:0,noteF:0,lastHeard:-99,tol:TOL[prefs.diff],stars:-1};
- scheduleGuide(song,start);
+ if(song.spotify){S.waiting=true;S.start=ctx.currentTime+9999;S.offset=parseFloat(ls.get('pp-off-'+song.spotify.id))||0}else scheduleGuide(song,start);
  if(song.buffer){const src=ctx.createBufferSource();src.buffer=song.buffer;src.connect(master);src.start(start);S.src=src}
  $('#menu').classList.add('hidden');$('#results').classList.add('hidden');$('#hud').classList.remove('hidden');
  $('#hTitle').textContent=song.title;$('#hBy').textContent=song.by+' · '+prefs.diff+(prefs.mode==='auto'?' · autoplay':'');
+ if(song.spotify){try{await spApi(`/me/player/play?device_id=${spDevice}`,{method:'PUT',body:JSON.stringify({uris:[song.spotify.uri]})})}catch(e){toMenu();spMsg('Could not start the song. '+e.message,true)}}
 }
-function stopAudio(){if(!S)return;try{S.guide.disconnect()}catch(e){}if(S.src)try{S.src.stop()}catch(e){}}
+function stopAudio(){if(!S)return;if(S.song.spotify&&spPlayer)spPlayer.pause().catch(()=>{});try{S.guide.disconnect()}catch(e){}if(S.src)try{S.src.stop()}catch(e){}}
 function toMenu(){stopAudio();S=null;$('#hud').classList.add('hidden');$('#results').classList.add('hidden');$('#menu').classList.remove('hidden');renderSongs()}
 $('#quit').addEventListener('click',toMenu);
 function overdrive(){if(!S||S.done)return;const t=ctx.currentTime-S.start;if(S.od>=.5&&t>S.odUntil){S.odUntil=t+S.od*16;S.od=0;S.pops.push({txt:'OVERDRIVE!',c:'#ffd23f',t0:t})}}
 $('#odBtn').addEventListener('click',overdrive);
-addEventListener('keydown',e=>{if(!S)return;if(e.code==='Space'){e.preventDefault();overdrive()}if(e.key==='Escape')toMenu()});
+addEventListener('keydown',e=>{if(!S)return;if(e.code==='Space'){e.preventDefault();overdrive()}if(e.key==='Escape')toMenu();
+ if((e.key==='['||e.key===']')&&!S.done){const d=e.key===']'?.05:-.05;S.offset=(S.offset||0)+d;S.start+=d;
+  S.pops.push({txt:'Sync '+(S.offset>=0?'+':'')+S.offset.toFixed(2)+'s',c:'#cdbdff',t0:ctx.currentTime-S.start});if(S.song.spotify)ls.set('pp-off-'+S.song.spotify.id,S.offset)}});
 
 const PTS={PERFECT:100,GREAT:70,GOOD:40,MISS:0},COL={PERFECT:'#5ef2ff',GREAT:'#5ee6a0',GOOD:'#ffd23f',MISS:'#ff5a4e'};
 function judge(n,t){
@@ -437,7 +455,8 @@ function scene(song,t,live){
  g.globalAlpha=1;
  // countdown + can't-hear-you warning
  const ft=N[0].t;g.textAlign='center';
- if(t<ft-.2){const k=Math.ceil(ft-.2-t);g.fillStyle='#f6f1e7';g.font=`400 ${Math.min(64,W/9)}px Bungee,sans-serif`;g.fillText(k>3?'Get ready':String(k),W/2,L.top+L.bh/2+20)}
+ if(S.waiting){g.fillStyle='#f6f1e7';g.font=`400 ${Math.min(48,W/12)}px Bungee,sans-serif`;g.fillText('Starting Spotify…',W/2,L.top+L.bh/2+16)}
+ else if(t<ft-.2){const k=Math.ceil(ft-.2-t);g.fillStyle='#f6f1e7';g.font=`400 ${Math.min(64,W/9)}px Bungee,sans-serif`;g.fillText(k>3?'Get ready':String(k),W/2,L.top+L.bh/2+20)}
  else if(prefs.mode==='mic'&&t-S.lastHeard>3&&!S.done){g.fillStyle='#ff9c94';g.font='800 20px Outfit,sans-serif';
   g.fillText(S.level<.01?"Can't hear you. Check the mic, or sing louder":'Hearing sound, but no clear note. Try holding a steady "ooh"',W/2,ry+90)}
 }
@@ -476,6 +495,102 @@ function showResults(){
 }
 $('#again').addEventListener('click',()=>{stopAudio();S=null;play(curDef)});
 $('#back').addEventListener('click',toMenu);
+
+/* ---------- Spotify: login (PKCE), your playlists, playback ---------- */
+const SP={id:'7a2a2580233347118c50d7921bd1a190',redirect:location.origin+'/',scope:'user-read-private user-read-email playlist-read-private playlist-read-collaborative streaming user-read-playback-state user-modify-playback-state'};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const spMsg=(t,err)=>{const m=$('#spMsg');m.textContent=t||'';m.className='msg'+(err?' err':'')};
+const spTok=()=>{try{return JSON.parse(ls.get('pp-sp-tok')||'null')}catch(e){return null}};
+async function spLogin(){
+ const v=b64url(crypto.getRandomValues(new Uint8Array(48)));ls.set('pp-sp-ver',v);
+ const ch=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+ location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:SP.id,response_type:'code',redirect_uri:SP.redirect,code_challenge_method:'S256',code_challenge:ch,scope:SP.scope});
+}
+async function spToken(body){
+ const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:SP.id,...body})});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error('Spotify login failed: '+(j.error_description||j.error||r.status));
+ const old=spTok(),tok={access:j.access_token,refresh:j.refresh_token||(old&&old.refresh),exp:Date.now()+((j.expires_in||3600)-60)*1000};
+ ls.set('pp-sp-tok',JSON.stringify(tok));return tok;
+}
+async function spAccess(){let t=spTok();if(!t)return null;if(Date.now()>t.exp)t=await spToken({grant_type:'refresh_token',refresh_token:t.refresh});return t.access}
+async function spApi(path,opt={}){
+ const a=await spAccess();if(!a)throw new Error('Not signed in to Spotify.');
+ const r=await fetch('https://api.spotify.com/v1'+path,{...opt,headers:{Authorization:'Bearer '+a,'Content-Type':'application/json'}});
+ if(r.status===204||r.status===202)return null;const j=await r.json().catch(()=>null);
+ if(!r.ok){const m=(j&&j.error&&(j.error.message||j.error))||'';throw new Error(r.status===403&&/regist/i.test(m)?'This Spotify account isn’t on the app’s user list yet. Add it under User Management in the Spotify dashboard.':'Spotify said: '+(m||r.status))}
+ return j;
+}
+const SPS={me:null,mine:[],sel:ls.get('pp-sp-pl')||'',tracks:[]};
+async function spTracks(pid){
+ const grab=async base=>{const out=[];let url=base;while(url){const j=await spApi(url);
+  for(const it of j.items||[]){const tr=it&&(it.item||it.track);if(tr&&tr.id&&(tr.type||'track')==='track'){const im=(tr.album&&tr.album.images)||[];
+   out.push({id:tr.id,uri:tr.uri,name:tr.name,artist:(tr.artists||[]).map(a=>a.name).join(', '),img:im.length?im[im.length-1].url:''})}}
+  url=j.next?j.next.replace('https://api.spotify.com/v1',''):null}return out};
+ try{return await grab(`/playlists/${pid}/items?limit=50`)}catch(e){return await grab(`/playlists/${pid}/tracks?limit=50`)}
+}
+async function spLoad(){
+ try{spMsg('Loading your Spotify playlists…');
+  SPS.me=await spApi('/me');
+  const pl=await spApi('/me/playlists?limit=50');SPS.mine=(pl.items||[]).filter(p=>p&&p.owner&&p.owner.id===SPS.me.id);
+  if(SPS.sel&&!SPS.mine.some(p=>p.id===SPS.sel))SPS.sel='';
+  SPS.tracks=SPS.sel?await spTracks(SPS.sel):[];
+  spMsg(SPS.mine.length?'':'No playlists of your own yet. Make one in Spotify, then press Refresh.');
+  spSDK().catch(e=>spMsg(e.message,true));
+ }catch(e){spMsg(e.message,true)}
+ renderSp();
+}
+function renderSp(){
+ const el=$('#sp');
+ if(!SPS.me){el.innerHTML=`<div class="sphead"><div><b>Your Spotify playlist</b><small>Sign in, then pick a playlist you made for the game.</small></div><button class="spbtn" id="spIn">Connect Spotify</button></div>`;return}
+ const ready=SPS.tracks.filter(t=>ls.get('pp-chart-'+t.id)).length;
+ el.innerHTML=`<div class="sphead"><div><b>Spotify · ${esc(SPS.me.display_name||SPS.me.id)}</b><small>Songs play from Spotify (Premium needed)</small></div><button id="spOut">Sign out</button></div>
+ <label class="lbl" for="spPl">Game playlist</label>
+ <div class="row"><select id="spPl"><option value="">Pick one of your playlists…</option>${SPS.mine.map(p=>`<option value="${esc(p.id)}"${p.id===SPS.sel?' selected':''}>${esc(p.name)}</option>`).join('')}</select><button id="spRe">Refresh</button></div>
+ ${SPS.sel?`<p class="note-sm">${SPS.tracks.length} songs · ${ready} ready to sing</p><div class="songs">${SPS.tracks.map((t,i)=>{const has=!!ls.get('pp-chart-'+t.id);
+  return `<div class="song sp">${t.img?`<img src="${esc(t.img)}" alt="">`:''}<div class="meta"><b>${esc(t.name)}</b><small>${esc(t.artist)}</small></div><span class="pill${has?' ok':''}">${has?'Ready':'Needs a chart'}</span>${has?`<button class="go" data-sp="${i}">Sing</button><button data-ch="${i}">Swap chart</button>`:`<button data-ch="${i}">Add chart</button>`}</div>`}).join('')}</div>`:''}`;
+}
+let chartFor=-1;
+$('#sp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='spIn')spLogin();
+ else if(b.id==='spOut'){ls.del('pp-sp-tok');SPS.me=null;SPS.tracks=[];if(spPlayer)spPlayer.disconnect();spMsg('');renderSp()}
+ else if(b.id==='spRe')spLoad();
+ else if(b.dataset.sp)play(spDef(SPS.tracks[+b.dataset.sp]));
+ else if(b.dataset.ch){chartFor=+b.dataset.ch;$('#chartIn').click()}});
+$('#sp').addEventListener('change',async e=>{if(e.target.id!=='spPl')return;SPS.sel=e.target.value;ls.set('pp-sp-pl',SPS.sel);SPS.tracks=[];renderSp();
+ if(SPS.sel){spMsg('Loading songs…');try{SPS.tracks=await spTracks(SPS.sel);spMsg('')}catch(err){spMsg(err.message,true)}renderSp()}});
+$('#chartIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const t=SPS.tracks[chartFor];if(!f||!t)return;
+ try{const txt=await f.text();parseUS(txt);ls.set('pp-chart-'+t.id,txt);spMsg(`Chart added for “${t.name}”.`);renderSp()}catch(err){spMsg(err.message,true)}});
+function spDef(t){return{title:t.name,by:t.artist+' · Spotify',make:()=>{const s=parseUS(ls.get('pp-chart-'+t.id));s.title=t.name;s.by=t.artist;s.spotify={uri:t.uri,id:t.id};return s}}}
+let spPlayer=null,spDevice=null,spReady=null;
+function spSDK(){
+ if(spReady)return spReady;
+ spReady=new Promise((res,rej)=>{
+  window.onSpotifyWebPlaybackSDKReady=()=>{
+   spPlayer=new Spotify.Player({name:'Pitch Party',getOAuthToken:cb=>{spAccess().then(cb)},volume:.85});
+   spPlayer.addListener('ready',({device_id})=>{spDevice=device_id;res(spPlayer)});
+   spPlayer.addListener('account_error',()=>rej(new Error('Playing songs from Spotify needs a Premium account.')));
+   spPlayer.addListener('authentication_error',({message})=>rej(new Error('Spotify sign-in problem: '+message+'. Try Sign out, then Connect again.')));
+   spPlayer.addListener('initialization_error',({message})=>rej(new Error('Spotify player could not start: '+message)));
+   spPlayer.addListener('player_state_changed',spState);
+   spPlayer.connect()};
+  const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>rej(new Error('Could not load the Spotify player.'));document.head.appendChild(s);
+  setTimeout(()=>rej(new Error('The Spotify player took too long to start. Press Refresh to retry.')),20000);
+ });
+ spReady.catch(()=>{spReady=null});return spReady;
+}
+function spState(st){
+ if(!st||!S||!S.song.spotify||S.done||st.paused)return;
+ const age=st.timestamp?Math.max(0,Math.min(1500,Date.now()-st.timestamp)):0;
+ const want=ctx.currentTime-(st.position+age)/1000+(S.offset||0);
+ if(S.waiting){S.start=want;S.waiting=false}else if(Math.abs(want-S.start)>.08)S.start=want;
+}
+setInterval(()=>{if(S&&S.song.spotify&&spPlayer&&!S.done)spPlayer.getCurrentState().then(spState).catch(()=>{})},1500);
+(async()=>{const q=new URLSearchParams(location.search);
+ if(q.get('error')){spMsg('Spotify sign-in was cancelled.',true);history.replaceState(null,'',location.pathname)}
+ if(q.get('code')){try{await spToken({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SP.redirect,code_verifier:ls.get('pp-sp-ver')||''})}catch(e){spMsg(e.message,true)}history.replaceState(null,'',location.pathname)}
+ if(spTok())spLoad();else renderSp();
+})();
 
 /* ---------- menu ---------- */
 function renderSongs(){
