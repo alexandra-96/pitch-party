@@ -63,7 +63,7 @@ select{min-height:44px;flex:1;border-radius:12px;border:1px solid var(--line);ba
 .pill.ok{background:rgba(94,230,160,.15);color:var(--hit)}
 ol{padding-left:20px;margin:0;color:var(--dim)} ol li{margin:4px 0}
 #hud{position:fixed;inset:0;pointer-events:none}
-#hud .tr{position:absolute;right:16px;top:10px;display:flex;gap:8px;align-items:center;pointer-events:auto}
+#hud .tr{position:absolute;right:16px;top:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;align-items:center;pointer-events:auto;max-width:calc(100vw - 32px)}
 .sb{position:absolute;left:16px;bottom:16px;width:min(300px,calc(100vw - 32px));display:grid;gap:8px}
 .sbox{background:rgba(10,8,40,.78);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 14px}
 .sbox small{display:block;color:var(--dim);font-size:13px}
@@ -152,7 +152,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line)} td.n{text-align:right;fo
      <li>Any octave counts, so kids and grown-ups can sing the same song.</li>
      <li>Clear a whole gold phrase to charge Overdrive, then press Space (or tap Overdrive) for double points.</li>
      <li>Headphones help: the mic won't hear the music.</li>
-     <li>If the notes drift from a Spotify song, press [ or ] during the song to nudge them earlier or later.</li>
+     <li>If the notes don't line up with the music, tap Notes earlier / Notes later during the song (or press [ and ], with Shift for bigger jumps). Each song remembers its setting.</li>
     </ol>
    </section>
   </div>
@@ -160,7 +160,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line)} td.n{text-align:right;fo
 </div>
 
 <div id="hud" class="hidden">
- <div class="tr"><span id="hMult">×1</span><button id="odBtn">Overdrive<span></span></button><button id="quit">Quit</button></div>
+ <div class="tr"><span id="hMult">×1</span><button id="nEarly" title="Notes are late: move them earlier ([ key, Shift for bigger steps)">Notes earlier</button><button id="nLate" title="Notes are early: move them later (] key)">Notes later</button><button id="odBtn">Overdrive<span></span></button><button id="quit">Quit</button></div>
  <div class="sb">
   <div class="sbox"><small id="hBy"></small><b id="hTitle"></b><div class="pbar"><i id="hProg"></i></div><small id="hLeft" class="left"></small></div>
   <div class="hstars" id="hStars"></div>
@@ -353,8 +353,10 @@ $('#quit').addEventListener('click',toMenu);
 function overdrive(){if(!S||S.done)return;const t=ctx.currentTime-S.start;if(S.od>=.5&&t>S.odUntil){S.odUntil=t+S.od*16;S.od=0;S.pops.push({txt:'OVERDRIVE!',c:'#ffd23f',t0:t})}}
 $('#odBtn').addEventListener('click',overdrive);
 addEventListener('keydown',e=>{if(!S)return;if(e.code==='Space'){e.preventDefault();overdrive()}if(e.key==='Escape')toMenu();
- if((e.key==='['||e.key===']')&&!S.done){const d=e.key===']'?.05:-.05;S.offset=(S.offset||0)+d;S.start+=d;
-  S.pops.push({txt:'Sync '+(S.offset>=0?'+':'')+S.offset.toFixed(2)+'s',c:'#cdbdff',t0:ctx.currentTime-S.start});if(S.song.spotify)ls.set('pp-off-'+S.song.spotify.id,S.offset)}});
+ if(e.key==='['||e.key===']')nudge((e.key===']'?1:-1)*(e.shiftKey?.25:.05))});
+function nudge(d){if(!S||S.done)return;S.offset=(S.offset||0)+d;S.start+=d;
+ S.pops.push({txt:'Notes '+(S.offset>=0?'+':'')+S.offset.toFixed(2)+'s',c:'#cdbdff',t0:ctx.currentTime-S.start});if(S.song.spotify)ls.set('pp-off-'+S.song.spotify.id,S.offset)}
+$('#nEarly').addEventListener('click',()=>nudge(-.1));$('#nLate').addEventListener('click',()=>nudge(.1));
 
 const PTS={PERFECT:100,GREAT:70,GOOD:40,MISS:0},COL={PERFECT:'#5ef2ff',GREAT:'#5ee6a0',GOOD:'#ffd23f',MISS:'#ff5a4e'};
 function judge(n,t){
@@ -581,13 +583,18 @@ function spSDK(){
  });
  spReady.catch(()=>{spReady=null});return spReady;
 }
-function spState(st){
+// Spotify reports the song position only when something changes (start, pause, seek), and that number
+// goes stale between updates. So we lock the game clock to the song when it starts, and only re-sync on
+// real playback events, or on a poll that carries a believable timestamp.
+function spState(st,poll){
  if(!st||!S||!S.song.spotify||S.done||st.paused)return;
- const age=st.timestamp?Math.max(0,Math.min(1500,Date.now()-st.timestamp)):0;
- const want=ctx.currentTime-(st.position+age)/1000+(S.offset||0);
- if(S.waiting){S.start=want;S.waiting=false}else if(Math.abs(want-S.start)>.08)S.start=want;
+ const ts=st.timestamp,age=ts&&Date.now()-ts>=0&&Date.now()-ts<3000?(Date.now()-ts)/1000:null;
+ if(poll&&age==null)return;
+ const want=ctx.currentTime-(st.position/1000+(age||0))+(S.offset||0),diff=want-S.start;
+ if(S.waiting){S.start=want;S.waiting=false}
+ else if(poll?(Math.abs(diff)>.15&&Math.abs(diff)<2):Math.abs(diff)>.08)S.start=want;
 }
-setInterval(()=>{if(S&&S.song.spotify&&spPlayer&&!S.done)spPlayer.getCurrentState().then(spState).catch(()=>{})},1500);
+setInterval(()=>{if(S&&S.song.spotify&&spPlayer&&!S.done&&!S.waiting)spPlayer.getCurrentState().then(st=>spState(st,true)).catch(()=>{})},2000);
 (async()=>{const q=new URLSearchParams(location.search);
  if(q.get('error')){spMsg('Spotify sign-in was cancelled.',true);history.replaceState(null,'',location.pathname)}
  if(q.get('code')){try{await spToken({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SP.redirect,code_verifier:ls.get('pp-sp-ver')||''})}catch(e){spMsg(e.message,true)}history.replaceState(null,'',location.pathname)}
