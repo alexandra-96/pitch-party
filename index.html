@@ -121,9 +121,9 @@ td{padding:8px 6px;border-bottom:1px solid var(--line)} td.n{text-align:right;fo
     <div id="sp" class="spbox"></div>
     <p class="msg" id="spMsg"></p>
     <input type="file" id="chartIn" accept=".txt" hidden>
-    <span class="lbl" style="margin-top:18px">Starter songs</span>
+    <span class="lbl" style="margin-top:18px">Song library</span>
     <div class="songs" id="songs"></div>
-    <p class="note-sm">The four starter songs are public-domain tunes with charts built in.</p>
+    <p class="note-sm" id="libNote">Loading songs…</p>
     <div style="margin-top:18px">
      <span class="lbl">Add your own song: an UltraStar chart (.txt) plus its audio file (.mp3 / .m4a / .ogg)</span>
      <label class="file">Choose chart + audio<input type="file" id="imp" multiple accept=".txt,audio/*"></label>
@@ -211,7 +211,7 @@ function finalize(s){
  s.notes.sort((a,b)=>a.t-b.t);
  const order=[],map=new Map();
  for(const n of s.notes){if(!map.has(n.line)){map.set(n.line,order.length);order.push([])}n.line=map.get(n.line);order[n.line].push(n)}
- s.notes.forEach((n,i)=>{const nx=s.notes[i+1];n.cont=!!(nx&&nx.line===n.line&&nx.txt&&!/^\s/.test(nx.txt))});
+ s.notes.forEach((n,i)=>{let j=i+1;while(s.notes[j]&&s.notes[j].line===n.line&&!s.notes[j].txt.trim()&&!/\s/.test(s.notes[j].txt))j++;const nx=s.notes[j];n.cont=!!(nx&&nx.line===n.line&&nx.txt.trim()&&n.txt.trim()&&!/\s$/.test(n.txt)&&!/^\s/.test(nx.txt))});
  s.lineList=order;
  for(const ln of order){const gl=ln.filter(n=>n.gold);if(gl.length)gl[gl.length-1].lastGold=true}
  let lo=Infinity,hi=-Infinity;for(const n of s.notes){lo=Math.min(lo,n.m);hi=Math.max(hi,n.m)}
@@ -230,7 +230,7 @@ function demo(title,by,bpm,grid,lines){
 }
 const twA=[[60,1,'Twin'],[60,1,'-kle'],[67,1,'twin'],[67,1,'-kle'],[69,1,'lit'],[69,1,'-tle'],[67,2,'star']];
 const twB=[[65,1,'how'],[65,1,'I'],[64,1,'won'],[64,1,'-der'],[62,1,'what'],[62,1,'you'],[60,2,'are']];
-const SONGS=[
+const DEMOS=[
  {title:'Twinkle, Twinkle, Little Star',by:'Traditional',make:()=>demo('Twinkle, Twinkle, Little Star','Traditional',96,1,[twA,twB,
   [[67,1,'up'],[67,1,'a'],[65,1,'-bove'],[65,1,'the'],[64,1,'world'],[64,1,'so'],[62,2,'high']],
   [[67,1,'like'],[67,1,'a'],[65,1,'dia'],[65,1,'-mond'],[64,1,'in'],[64,1,'the'],[62,2,'sky']],twA,twB])},
@@ -255,7 +255,7 @@ const SONGS=[
 function parseUS(txt){
  const h={},raw=[];let line=0;
  for(const r of txt.split(/\r?\n/)){
-  const s=r.replace(/\s+$/,'');if(!s)continue;
+  const s=r.replace(/\r$/,'');if(!s.trim())continue;
   if(s[0]==='#'){const i=s.indexOf(':');if(i>0)h[s.slice(1,i).trim().toUpperCase()]=s.slice(i+1).trim();continue}
   if(s[0]==='E')break;
   if(s[0]==='-'){line++;continue}
@@ -277,7 +277,7 @@ $('#imp').addEventListener('change',async e=>{
  try{
   const s=parseUS(await chart.text());
   if(audio){msg.textContent='Loading audio…';ensureCtx();s.buffer=await ctx.decodeAudioData(await audio.arrayBuffer())}
-  const made=s;SONGS.push({title:s.title,by:s.by+(audio?'':' · guide melody only'),make:()=>made});
+  const made=s;SONGS.unshift({title:s.title,by:s.by+(audio?'':' · guide melody only'),make:()=>made});
   renderSongs();msg.textContent=`Added “${s.title}” (${s.notes.length} notes).`+(audio?'':' No audio file picked, so it plays with the guide melody.');
  }catch(err){msg.textContent=err.message||'Could not read that song.';msg.className='msg err'}
 });
@@ -336,7 +336,7 @@ function scheduleGuide(song,start){
 async function play(def){
  ensureCtx();if(spPlayer&&spPlayer.activateElement)spPlayer.activateElement();
  if(prefs.mode==='mic'&&!micOn){if(!await micStart())return}
- curDef=def;let song;try{song=def.make()}catch(e){spMsg(e.message,true);return}
+ curDef=def;let song;try{spMsg('Loading song…');song=await def.make();spMsg(song.note||'')}catch(e){spMsg(e.message||'Could not load that song.',true);return}
  if(song.spotify){try{spMsg('Starting Spotify…');await spSDK();spMsg('')}catch(e){spMsg(e.message,true);return}}
  song.notes.forEach(n=>{n.hit=0;n.res=null;n.on=false});
  const start=ctx.currentTime+1;
@@ -358,7 +358,7 @@ addEventListener('keydown',e=>{if(!S)return;if(e.code==='Space'){e.preventDefaul
 
 const PTS={PERFECT:100,GREAT:70,GOOD:40,MISS:0},COL={PERFECT:'#5ef2ff',GREAT:'#5ee6a0',GOOD:'#ffd23f',MISS:'#ff5a4e'};
 function judge(n,t){
- const f=Math.min(1,n.hit/(n.dur*.92));
+ const f=Math.min(1,n.hit/Math.max(.05,n.dur*.92-.04));
  const r=f>=.8?'PERFECT':f>=.55?'GREAT':f>=.3?'GOOD':'MISS';n.res=r;n.on=false;
  S.counts[r]++;S.accSum+=f;
  if(r==='MISS')S.combo=0;else{S.combo++;S.best=Math.max(S.best,S.combo)}
@@ -374,10 +374,10 @@ function update(t){
  else{const r=readVoice();v=r.midi;S.level=r.level}
  if(prefs.mode==='auto')S.level=v==null?0:.08;
  S.voice=v;if(v!=null)S.lastHeard=t;
- let singing=false;
- for(let i=S.idx;i<N.length;i++){const n=N[i];if(n.t>t)break;if(n.res)continue;
-  if(t<=n.t+n.dur){singing=true;n.on=v!=null&&Math.abs(fold(v-n.m))<=S.tol;
-   if(n.on){n.hit+=dt;const sg=n.segs||(n.segs=[]),l=sg[sg.length-1];if(l&&t-l[1]<.08)l[1]=t;else sg.push([t,t])}}
+ let singing=false;const tj=t-.07; // the mic hears you ~70ms late
+ for(let i=S.idx;i<N.length;i++){const n=N[i];if(n.t>tj)break;if(n.res)continue;
+  if(tj<=n.t+n.dur){singing=true;n.on=v!=null&&Math.abs(fold(v-n.m))<=S.tol;
+   if(n.on){n.hit+=dt;const sg=n.segs||(n.segs=[]),l=sg[sg.length-1];if(l&&tj-l[1]<.08)l[1]=tj;else sg.push([tj,tj])}}
   else judge(n,t)}
  if(singing){S.noteF++;if(v!=null)S.heardF++}
  let act=null;for(let i=Math.max(0,S.idx-1);i<N.length;i++){const n=N[i];if(n.t-.8>t)break;if(t<=n.t+n.dur){act=n;break}}
@@ -424,7 +424,9 @@ function scene(song,t,live){
  // lyrics strip
  g.fillStyle='#3a1fa8';g.fillRect(0,L.lyr,W,L.lh);
  g.font='800 20px Outfit,sans-serif';g.textAlign='left';
- for(let i=i0;i<N.length;i++){const n=N[i],x=X(n.t);if(x>W)break;const tx=n.txt.trim()+(n.cont?'-':'');if(!tx||x<-80)continue;
+ let edge=-1e9;
+ for(let i=i0;i<N.length;i++){const n=N[i];let x=X(n.t);if(x>W)break;const tx=n.txt.trim()+(n.cont?'-':'');if(!tx||x<-200)continue;
+  if(i>0&&N[i-1].line!==n.line)edge=-1e9;x=Math.max(x,edge+6);edge=x+g.measureText(tx).width;
   g.fillStyle=live&&n.res?(n.res==='MISS'?'rgba(205,190,255,.4)':'#5ee6a0'):t>=n.t?'#ffffff':n.gold?'#ffe27a':'#cdbdff';g.fillText(tx,x,L.lyr+29)}
  // playhead
  g.strokeStyle='rgba(140,200,255,.95)';g.lineWidth=3;g.shadowColor='#79c8ff';g.shadowBlur=12;line(L.px,L.top,L.px,L.lyr+L.lh);g.shadowBlur=0;
@@ -474,7 +476,7 @@ function frame(now){
  requestAnimationFrame(frame);
  g.fillStyle='#08171b';g.fillRect(0,0,W,H);lights(now/1000);
  if(S){const t=ctx.currentTime-S.start;if(!S.done)update(t);scene(S.song,t,true);hud(t)}
- else{if(!idle)idle=SONGS[0].make();scene(idle,(now/1000)%idle.len,false);
+ else{if(!idle)idle=DEMOS[0].make();scene(idle,(now/1000)%idle.len,false);
   if(micOn&&!$('#menu').classList.contains('hidden')){const r=readVoice();$('#mNote').textContent=r.midi==null?'—':nn(r.midi);$('#mLvl').style.width=Math.min(100,r.level*600)+'%'}}
  last=now;
 }
@@ -521,7 +523,7 @@ async function spApi(path,opt={}){
  if(!r.ok){const m=(j&&j.error&&(j.error.message||j.error))||'';throw new Error(r.status===403&&/regist/i.test(m)?'This Spotify account isn’t on the app’s user list yet. Add it under User Management in the Spotify dashboard.':'Spotify said: '+(m||r.status))}
  return j;
 }
-const SPS={me:null,mine:[],sel:ls.get('pp-sp-pl')||'',tracks:[]};
+const SPS={me:null,mine:[],sel:ls.get('pp-sp-pl')||'5xuOdE8D8lWce4NY18NFyT',tracks:[]};
 async function spTracks(pid){
  const grab=async base=>{const out=[];let url=base;while(url){const j=await spApi(url);
   for(const it of j.items||[]){const tr=it&&(it.item||it.track);if(tr&&tr.id&&(tr.type||'track')==='track'){const im=(tr.album&&tr.album.images)||[];
@@ -543,11 +545,11 @@ async function spLoad(){
 function renderSp(){
  const el=$('#sp');
  if(!SPS.me){el.innerHTML=`<div class="sphead"><div><b>Your Spotify playlist</b><small>Sign in, then pick a playlist you made for the game.</small></div><button class="spbtn" id="spIn">Connect Spotify</button></div>`;return}
- const ready=SPS.tracks.filter(t=>ls.get('pp-chart-'+t.id)).length;
+ const repoFor=t=>SONGS.find(x=>x.entry&&sameSong(x.entry,t)),ready=SPS.tracks.filter(t=>ls.get('pp-chart-'+t.id)||repoFor(t)).length;
  el.innerHTML=`<div class="sphead"><div><b>Spotify · ${esc(SPS.me.display_name||SPS.me.id)}</b><small>Songs play from Spotify (Premium needed)</small></div><button id="spOut">Sign out</button></div>
  <label class="lbl" for="spPl">Game playlist</label>
  <div class="row"><select id="spPl"><option value="">Pick one of your playlists…</option>${SPS.mine.map(p=>`<option value="${esc(p.id)}"${p.id===SPS.sel?' selected':''}>${esc(p.name)}</option>`).join('')}</select><button id="spRe">Refresh</button></div>
- ${SPS.sel?`<p class="note-sm">${SPS.tracks.length} songs · ${ready} ready to sing</p><div class="songs">${SPS.tracks.map((t,i)=>{const has=!!ls.get('pp-chart-'+t.id);
+ ${SPS.sel?`<p class="note-sm">${SPS.tracks.length} songs · ${ready} ready to sing</p><div class="songs">${SPS.tracks.map((t,i)=>{const has=!!(ls.get('pp-chart-'+t.id)||repoFor(t));
   return `<div class="song sp">${t.img?`<img src="${esc(t.img)}" alt="">`:''}<div class="meta"><b>${esc(t.name)}</b><small>${esc(t.artist)}</small></div><span class="pill${has?' ok':''}">${has?'Ready':'Needs a chart'}</span>${has?`<button class="go" data-sp="${i}">Sing</button><button data-ch="${i}">Swap chart</button>`:`<button data-ch="${i}">Add chart</button>`}</div>`}).join('')}</div>`:''}`;
 }
 let chartFor=-1;
@@ -561,7 +563,7 @@ $('#sp').addEventListener('change',async e=>{if(e.target.id!=='spPl')return;SPS.
  if(SPS.sel){spMsg('Loading songs…');try{SPS.tracks=await spTracks(SPS.sel);spMsg('')}catch(err){spMsg(err.message,true)}renderSp()}});
 $('#chartIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const t=SPS.tracks[chartFor];if(!f||!t)return;
  try{const txt=await f.text();parseUS(txt);ls.set('pp-chart-'+t.id,txt);spMsg(`Chart added for “${t.name}”.`);renderSp()}catch(err){spMsg(err.message,true)}});
-function spDef(t){return{title:t.name,by:t.artist+' · Spotify',make:()=>{const s=parseUS(ls.get('pp-chart-'+t.id));s.title=t.name;s.by=t.artist;s.spotify={uri:t.uri,id:t.id};return s}}}
+function spDef(t){const r=SONGS.find(x=>x.entry&&sameSong(x.entry,t));if(r&&!ls.get('pp-chart-'+t.id)){ls.set('pp-uri-'+r.entry.file,t.uri);return r}return{title:t.name,by:t.artist+' · Spotify',make:()=>{const s=parseUS(ls.get('pp-chart-'+t.id));s.title=t.name;s.by=t.artist;s.spotify={uri:t.uri,id:t.id};return s}}}
 let spPlayer=null,spDevice=null,spReady=null;
 function spSDK(){
  if(spReady)return spReady;
@@ -592,6 +594,36 @@ setInterval(()=>{if(S&&S.song.spotify&&spPlayer&&!S.done)spPlayer.getCurrentStat
  if(spTok())spLoad();else renderSp();
 })();
 
+
+/* ---------- song library (songs/ folder in the repo) ---------- */
+const SONGS=[];
+const norm=x=>String(x||'').toLowerCase().replace(/\(.*?\)|\[.*?\]/g,' ').replace(/\b(feat|ft|featuring)\b.*$/,' ').replace(/[^a-z0-9]+/g,' ').trim();
+const sameSong=(e,t)=>norm(e.title)===norm(t.name)&&norm(t.artist).split(' ').some(w=>w.length>2&&norm(e.artist).includes(w));
+const chartCache={};
+async function getChart(e){if(!chartCache[e.file]){const r=await fetch('songs/'+encodeURIComponent(e.file));if(!r.ok)throw new Error('Could not load '+e.file);chartCache[e.file]=await r.text()}return chartCache[e.file]}
+async function findUri(e){
+ if(!spTok())return null;
+ const k='pp-uri-'+e.file,c=ls.get(k);if(c)return c;
+ const hit=SPS.tracks.find(t=>sameSong(e,t));if(hit){ls.set(k,hit.uri);return hit.uri}
+ try{const j=await spApi('/search?'+new URLSearchParams({q:`track:${e.title} artist:${e.artist.split(/ feat\.? | & |, /i)[0]}`,type:'track',limit:'5'}));
+  const its=(j&&j.tracks&&j.tracks.items)||[];const best=its.find(t=>norm(t.name)===norm(e.title))||its[0];
+  if(best){ls.set(k,best.uri);return best.uri}}catch(err){}
+ return null;
+}
+function libDef(e){return{title:e.title,by:e.artist,make:async()=>{
+ const s=parseUS(await getChart(e));s.title=e.title;s.by=e.artist;
+ const uri=await findUri(e);
+ if(uri){s.spotify={uri,id:uri.split(':').pop()};return s}
+ if(e.audio){ensureCtx();const r=await fetch('songs/'+encodeURIComponent(e.audio));s.buffer=await ctx.decodeAudioData(await r.arrayBuffer());return s}
+ s.note=spTok()?'Couldn’t find this song on Spotify, so it’s playing with the guide melody only.':'Connect Spotify to hear the music. For now it plays with the guide melody only.';return s}}}
+async function loadLibrary(){
+ try{const r=await fetch('songs/index.json',{cache:'no-cache'});if(!r.ok)throw 0;
+  const list=await r.json();SONGS.length=0;list.forEach(e=>SONGS.push({...libDef(e),entry:e}));
+  $('#libNote').textContent=list.length+' songs from your songs folder. They play from Spotify once you connect.';
+ }catch(e){$('#libNote').textContent='Couldn’t load the song list. Open the game from your Vercel link.'}
+ renderSongs();if(SPS.me)renderSp();
+}
+
 /* ---------- menu ---------- */
 function renderSongs(){
  $('#songs').innerHTML=SONGS.map((s,i)=>{const b=board[s.title]&&board[s.title][0];
@@ -604,7 +636,7 @@ seg('#modeSeg','mode');seg('#diffSeg','diff');
 $('#pname').value=prefs.name;$('#pname').addEventListener('input',e=>{prefs.name=e.target.value;savePrefs()});
 $('#guide').value=prefs.guide;$('#guide').addEventListener('input',e=>{prefs.guide=+e.target.value;savePrefs();if(S&&S.guide)S.guide.gain.value=prefs.guide*.3});
 $('#micBtn').addEventListener('click',micStart);
-renderSongs();
+renderSongs();loadLibrary();
 }
 </script>
 </body>
