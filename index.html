@@ -780,7 +780,9 @@ async function spApi(path,opt={}){
  if(!r.ok){const m=(j&&j.error&&(j.error.message||j.error))||'';throw new Error(r.status===403&&/regist/i.test(m)?'This Spotify account isn’t on the app’s user list yet. Add it under User Management in the Spotify dashboard.':'Spotify said: '+(m||r.status))}
  return j;
 }
-const SPS={me:null,mine:[],sel:ls.get('pp-sp-pl')||'5xuOdE8D8lWce4NY18NFyT',tracks:[]};
+// The game only uses the "Pitch Party" playlist: its songs match the charts in the songs folder.
+const PP_NAME=/^pitch\s*party$/i,PP_ID='5xuOdE8D8lWce4NY18NFyT';
+const SPS={me:null,pl:null,tracks:[]};
 async function spTracks(pid){
  const grab=async base=>{const out=[];let url=base;while(url){const j=await spApi(url);
   for(const it of j.items||[]){const tr=it&&(it.item||it.track);if(tr&&tr.id&&(tr.type||'track')==='track'){const im=(tr.album&&tr.album.images)||[];
@@ -789,28 +791,25 @@ async function spTracks(pid){
  try{return await grab(`/playlists/${pid}/items?limit=50`)}catch(e){return await grab(`/playlists/${pid}/tracks?limit=50`)}
 }
 async function spLoad(){
- try{spMsg('Loading your Spotify playlists…');
+ try{spMsg('Loading your Pitch Party playlist…');
   SPS.me=await spApi('/me');
-  const pl=await spApi('/me/playlists?limit=50');SPS.mine=(pl.items||[]).filter(p=>p&&p.owner&&p.owner.id===SPS.me.id);
-  if(SPS.sel&&!SPS.mine.some(p=>p.id===SPS.sel))SPS.sel='';
-  SPS.tracks=SPS.sel?await spTracks(SPS.sel):[];
-  spMsg(SPS.mine.length?'':'No playlists of your own yet. Make one in Spotify, then press Refresh.');
+  let url='/me/playlists?limit=50',found=null;
+  while(url&&!found){const j=await spApi(url);found=(j.items||[]).find(p=>p&&PP_NAME.test((p.name||'').trim()))||null;url=j.next?j.next.replace('https://api.spotify.com/v1',''):null}
+  SPS.pl=found?{id:found.id,name:found.name}:{id:PP_ID,name:'Pitch Party'};
+  try{SPS.tracks=await spTracks(SPS.pl.id);spMsg('')}catch(e){SPS.tracks=[];spMsg('Couldn’t find your “Pitch Party” playlist on Spotify. Make sure it exists on this account, then press Refresh.',true)}
   spSDK().catch(e=>spMsg(e.message,true));
  }catch(e){spMsg(e.message,true)}
  renderSp();renderSongs();
 }
 function renderSp(){
  const el=$('#sp');
- if(!SPS.me){el.innerHTML=`<button class="dash slant" id="spIn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Connect Spotify to add your songs</button>`;return}
- el.innerHTML=`<div class="spbar"><div class="r" style="justify-content:space-between"><small>Spotify · <b style="color:#fff">${esc(SPS.me.display_name||SPS.me.id)}</b> · Premium plays the music</small><button id="spOut" style="min-height:32px;font-size:13px">Sign out</button></div>
- <div class="r"><select id="spPl" aria-label="Game playlist" style="flex:1"><option value="">Pick your game playlist…</option>${SPS.mine.map(p=>`<option value="${esc(p.id)}"${p.id===SPS.sel?' selected':''}>${esc(p.name)}</option>`).join('')}</select><button id="spRe">Refresh</button></div></div>`;
+ if(!SPS.me){el.innerHTML=`<button class="dash slant" id="spIn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Connect Spotify to play your Pitch Party playlist</button>`;return}
+ el.innerHTML=`<div class="spbar"><div class="r" style="justify-content:space-between;flex-wrap:wrap"><small>Spotify · <b style="color:#fff">${esc(SPS.me.display_name||SPS.me.id)}</b> · playlist <b style="color:#fff">${esc((SPS.pl&&SPS.pl.name)||'Pitch Party')}</b> · ${SPS.tracks.length} songs</small><span class="r"><button id="spRe" style="min-height:32px;font-size:13px">Refresh</button><button id="spOut" style="min-height:32px;font-size:13px">Sign out</button></span></div></div>`;
 }
 $('#sp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='spIn')spLogin();
  else if(b.id==='spOut'){ls.del('pp-sp-tok');SPS.me=null;SPS.tracks=[];if(spPlayer)spPlayer.disconnect();spMsg('');renderSp();renderSongs()}
  else if(b.id==='spRe')spLoad()});
-$('#sp').addEventListener('change',async e=>{if(e.target.id!=='spPl')return;SPS.sel=e.target.value;ls.set('pp-sp-pl',SPS.sel);SPS.tracks=[];renderSongs();
- if(SPS.sel){spMsg('Loading songs…');try{SPS.tracks=await spTracks(SPS.sel);spMsg('')}catch(err){spMsg(err.message,true)}renderSongs()}});
 let chartFor=null;
 $('#chartIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const t=chartFor;if(!f||!t)return;
  try{const txt=await f.text();parseUS(txt);ls.set('pp-chart-'+t.id,txt);spMsg(`Chart added for “${t.name}”.`);renderSongs()}catch(err){spMsg(err.message,true)}});
