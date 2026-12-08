@@ -13,7 +13,7 @@ A family karaoke game that mixes Fortnite Festival, Guitar Hero and Dance Dance 
 
 - **Songs:** add the UltraStar `.txt` chart to `songs/` and an entry to `songs/index.json`:
   `{"file": "ABBA - Mamma Mia.txt", "title": "Mamma Mia", "artist": "ABBA", "spotify": "spotify:track:…", "offset": 0}`
-  - `spotify` (optional): the track URI or link to play. Without it the game searches Spotify, then the "Pitch Party" playlist.
+  - `spotify` (optional): the track URI or link to play. Without it the game looks for the song in the "Pitch Party" playlist, then searches Spotify.
   - `audio` (optional): an audio file in `songs/` to play instead of Spotify.
   - `offset` (optional, seconds): shifts the notes if they don't line up with the music (positive = notes later).
 - **Spotify:** there's no Spotify button in the game. To connect a device once, open the game with `?connect-spotify` at the end of the link and sign in with the Premium account. `?disconnect-spotify` signs that device out.
