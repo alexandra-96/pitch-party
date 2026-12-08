@@ -16,4 +16,19 @@ A family karaoke game that mixes Fortnite Festival, Guitar Hero and Dance Dance 
   - `spotify` (optional): the track URI or link to play. Without it the game looks for the song in the "Pitch Party" playlist, then searches Spotify.
   - `audio` (optional): an audio file in `songs/` to play instead of Spotify.
   - `offset` (optional, seconds): shifts the notes if they don't line up with the music (positive = notes later).
-- **Spotify:** there's no Spotify button in the game. To connect a device once, open the game with `?connect-spotify` at the end of the link and sign in with the Premium account. `?disconnect-spotify` signs that device out.
+- **Music (Spotify):** nobody signs in to Spotify in the game. Music plays from the host's Premium account through a small server function (`api/spotify-token.js`). A device only needs the **party code**, typed once in Settings → Music (the song screen shows a reminder until it's entered).
+
+### One-time music setup
+
+1. **Spotify developer dashboard** → the Pitch Party app → Settings:
+   - Copy the **Client secret**.
+   - Under **Redirect URIs** add `https://pitch-party-x88w.vercel.app/api/spotify-setup` and save.
+2. **Vercel** → the project → Settings → **Environment Variables**, add:
+   - `SPOTIFY_CLIENT_ID` = `7a2a2580233347118c50d7921bd1a190`
+   - `SPOTIFY_CLIENT_SECRET` = the client secret
+   - `PARTY_CODE` = any phrase the family will type once per device (capitals and spaces at the ends don't matter)
+   Then **Deployments → ⋯ → Redeploy**.
+3. Open `https://pitch-party-x88w.vercel.app/api/spotify-setup`, enter the party code and sign in with the Premium account that owns the Pitch Party playlist.
+4. Copy the token it shows into Vercel as `SPOTIFY_REFRESH_TOKEN`, then redeploy again.
+
+Spotify logins expire 6 months after you sign in. When the game says "The music link has expired", repeat steps 3–4. Only one device can play from the account at a time.

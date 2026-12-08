@@ -39,6 +39,7 @@ kbd{padding:2px 8px;border-radius:5px;background:rgba(255,255,255,.15);color:#ff
 .foot span{display:flex;gap:8px;align-items:center}
 @media(max-width:640px){.top h1.disp{font-size:26px!important}.top{gap:10px}#lobby .top>div:nth-of-type(1){border-left:0!important;padding-left:0!important;order:5;flex-basis:100%}#lobby .foot{gap:10px}#lobby .bigPlay{padding:10px 28px}}
 @media(max-width:700px){.foot .keys{display:none!important}}
+@media(max-width:640px){#musicChipTxt{display:none}#musicChip{padding:0 14px!important}}
 
 /* ---------- song select ---------- */
 .menuGrid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr) minmax(260px,340px);grid-template-rows:minmax(0,1fr);gap:22px;padding:18px clamp(12px,2.2vw,28px) 6px}
@@ -212,6 +213,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:28px}
  <header class="top">
   <div class="logo disp">Pitch Party</div>
   <div class="spacer"></div>
+  <button class="slant hidden" id="musicChip" data-settings aria-label="Turn on music" style="display:flex;align-items:center;gap:8px;padding:0 20px;background:rgba(255,214,10,.14);color:var(--sun)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="musicChipTxt">Enter the party code for music</span></button>
   <button class="iconbtn" data-settings aria-label="Settings"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
  </header>
  <main class="menuGrid">
@@ -322,6 +324,15 @@ input[type=range]{width:100%;accent-color:var(--sun);height:28px}
     <div style="display:flex;align-items:center;gap:10px;margin-top:4px"><span class="lbl">Level</span><div class="lvl" id="setLvl"></div><b id="setNote" class="disp" style="min-width:3em;text-align:right;color:var(--cyan)">—</b></div>
     <p class="msg" id="micMsg" style="margin:0"></p>
    </div>
+  </section>
+  <section class="sec" id="musicSec">
+   <div style="display:flex;align-items:center;gap:14px">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFD60A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    <div style="flex:1;display:flex;flex-direction:column"><b style="font-size:17px">Music</b><small id="musicHint" style="color:var(--dim)"></small></div>
+   </div>
+   <form id="codeForm" style="display:flex;gap:6px"><label for="codeIn" class="lbl" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Party code</label><input id="codeIn" autocomplete="off" placeholder="Party code" style="flex:1;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#1B0F4D;color:#fff;font-size:15px"><button class="go" type="submit" style="box-shadow:none">Turn on</button></form>
+   <button id="codeForget" class="hidden" style="min-height:36px;font-size:13px;align-self:flex-start">Use a different code</button>
+   <p class="msg" id="musicMsg" style="margin:0"></p>
   </section>
   <section class="sec">
    <div style="display:flex;align-items:center;justify-content:space-between"><label for="zoom" style="font-weight:700;font-size:17px">Lane zoom</label><span class="disp" id="zoomVal" style="font-size:22px;color:var(--sun)"></span></div>
@@ -761,22 +772,23 @@ $('#again').addEventListener('click',()=>{stopAudio();S=null;show('lobby');play(
 $('#back').addEventListener('click',toMenu);
 
 /* ---------- Spotify: login (PKCE), your playlists, playback ---------- */
-const SP={id:'7a2a2580233347118c50d7921bd1a190',redirect:location.origin+'/',scope:'user-read-private user-read-email playlist-read-private playlist-read-collaborative streaming user-read-playback-state user-modify-playback-state'};
-const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+// Music plays from the host's Spotify account. The server (api/spotify-token.js) keeps that login and hands
+// this device a short-lived pass once someone types the party code. Nobody signs in to Spotify here.
 const spMsg=(t,err)=>{const m=$('#spMsg');m.textContent=t||'';m.className='msg'+(err?' err':'')};
-const spTok=()=>jget('pp-sp-tok',null);
-async function spLogin(){
- const v=b64url(crypto.getRandomValues(new Uint8Array(48)));ls.set('pp-sp-ver',v);
- const ch=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
- location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:SP.id,response_type:'code',redirect_uri:SP.redirect,code_challenge_method:'S256',code_challenge:ch,scope:SP.scope});
+const SRV={configured:null,code:ls.get('pp-code')||'',tok:null,exp:0,err:''};
+ls.del('pp-sp-tok');ls.del('pp-sp-ver');
+const spTok=()=>!!(SRV.configured&&SRV.code&&!SRV.err);
+async function srvCheck(){try{const r=await fetch('/api/spotify-token',{cache:'no-store'});SRV.configured=r.ok&&!!(await r.json()).configured}catch(e){SRV.configured=false}}
+async function spAccess(force){
+ if(!SRV.configured||!SRV.code)return null;
+ if(!force&&SRV.tok&&Date.now()<SRV.exp)return SRV.tok;
+ let r,j={};try{r=await fetch('/api/spotify-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:SRV.code})});j=await r.json().catch(()=>({}))}catch(e){r={ok:false}}
+ if(!r.ok){SRV.tok=null;
+  SRV.err=j.error==='bad_code'?'That party code isn’t right.':j.error==='relink'?'The music link has expired. The host needs to link Spotify again (it lasts 6 months).':'Music isn’t available right now. Songs play with the guide melody.';
+  if(j.error==='bad_code'){SRV.code='';ls.del('pp-code')}
+  renderMusic();throw new Error(SRV.err)}
+ SRV.err='';SRV.tok=j.access_token;SRV.exp=Date.now()+Math.max(60,(j.expires_in||3600)-60)*1000;return SRV.tok;
 }
-async function spToken(body){
- const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:SP.id,...body})});
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error('Spotify login failed: '+(j.error_description||j.error||r.status));
- const old=spTok(),tok={access:j.access_token,refresh:j.refresh_token||(old&&old.refresh),exp:Date.now()+((j.expires_in||3600)-60)*1000};
- ls.set('pp-sp-tok',JSON.stringify(tok));return tok;
-}
-async function spAccess(){let t=spTok();if(!t)return null;if(Date.now()>t.exp)t=await spToken({grant_type:'refresh_token',refresh_token:t.refresh});return t.access}
 async function spApi(path,opt={}){
  const a=await spAccess();if(!a)throw new Error('Not signed in to Spotify.');
  const r=await fetch('https://api.spotify.com/v1'+path,{...opt,headers:{Authorization:'Bearer '+a,'Content-Type':'application/json'}});
@@ -800,12 +812,12 @@ async function spLoad(){
   let url='/me/playlists?limit=50',found=null;
   while(url&&!found){const j=await spApi(url);found=(j.items||[]).find(p=>p&&PP_NAME.test((p.name||'').trim()))||null;url=j.next?j.next.replace('https://api.spotify.com/v1',''):null}
   SPS.pl=found?{id:found.id,name:found.name}:{id:PP_ID,name:'Pitch Party'};
-  try{SPS.tracks=await spTracks(SPS.pl.id);spMsg('')}catch(e){SPS.tracks=[];spMsg('Couldn’t find your “Pitch Party” playlist on Spotify. Make sure it exists on this account, then press Refresh.',true)}
+  try{SPS.tracks=await spTracks(SPS.pl.id)}catch(e){SPS.tracks=[]}
   spSDK().catch(e=>spMsg(e.message,true));
  }catch(e){spMsg(e.message,true)}
  renderSp();renderSongs();
 }
-function renderSp(){} // players never see Spotify; the host connects a device once with ?connect-spotify
+function renderSp(){}
 function spDef(t){const r=SONGS.find(x=>x.entry&&sameSong(x.entry,t));if(r&&!ls.get('pp-chart-'+t.id)){ls.set('pp-uri-'+r.entry.file,t.uri);return r}return{title:t.name,by:t.artist+' · Spotify',make:()=>{const s=parseUS(ls.get('pp-chart-'+t.id));s.title=t.name;s.by=t.artist;s.spotify={uri:t.uri,id:t.id};return s}}}
 let spPlayer=null,spDevice=null,spReady=null;
 function spSDK(){
@@ -815,12 +827,12 @@ function spSDK(){
    spPlayer=new Spotify.Player({name:'Pitch Party',getOAuthToken:cb=>{spAccess().then(cb)},volume:.85});
    spPlayer.addListener('ready',({device_id})=>{spDevice=device_id;res(spPlayer)});
    spPlayer.addListener('account_error',()=>rej(new Error('Playing songs from Spotify needs a Premium account.')));
-   spPlayer.addListener('authentication_error',({message})=>rej(new Error('Spotify sign-in problem: '+message+'. Try Sign out, then Connect again.')));
+   spPlayer.addListener('authentication_error',()=>{SRV.tok=null;rej(new Error('Spotify couldn’t sign in. The host may need to link Spotify again.'))});
    spPlayer.addListener('initialization_error',({message})=>rej(new Error('Spotify player could not start: '+message)));
    spPlayer.addListener('player_state_changed',spState);
    spPlayer.connect()};
   const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>rej(new Error('Could not load the Spotify player.'));document.head.appendChild(s);
-  setTimeout(()=>rej(new Error('The Spotify player took too long to start. Press Refresh to retry.')),20000);
+  setTimeout(()=>rej(new Error('The Spotify player took too long to start. Try the song again.')),20000);
  });
  spReady.catch(()=>{spReady=null});return spReady;
 }
@@ -836,13 +848,7 @@ function spState(st,poll){
  else if(poll?(Math.abs(diff)>.15&&Math.abs(diff)<2):Math.abs(diff)>.08)S.start=want;
 }
 setInterval(()=>{if(S&&S.song.spotify&&spPlayer&&!S.done&&!S.waiting&&!S.paused)spPlayer.getCurrentState().then(st=>spState(st,true)).catch(()=>{})},2000);
-(async()=>{const q=new URLSearchParams(location.search);
- if(q.get('error')){spMsg('Spotify sign-in was cancelled.',true);history.replaceState(null,'',location.pathname)}
- if(q.get('code')){try{await spToken({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SP.redirect,code_verifier:ls.get('pp-sp-ver')||''})}catch(e){spMsg(e.message,true)}history.replaceState(null,'',location.pathname)}
- if(q.has('connect-spotify')){history.replaceState(null,'',location.pathname);return spLogin()}
- if(q.has('disconnect-spotify')){ls.del('pp-sp-tok');history.replaceState(null,'',location.pathname)}
- if(spTok())spLoad();
-})();
+(async()=>{await srvCheck();renderMusic();if(spTok())spLoad()})();
 
 /* ---------- song library (songs/ folder in the repo) ---------- */
 const SONGS=[];
@@ -999,6 +1005,20 @@ $('#startBtn').addEventListener('click',()=>{const joined=G.slots.filter(s=>s&&s
  const it=curItem();if(it&&it.def)play(it.def)});
 
 /* ---------- settings ---------- */
+function renderMusic(){
+ const on=spTok(),need=SRV.configured&&!on;
+ $('#musicSec').classList.toggle('hidden',!SRV.configured);
+ const chip=$('#musicChip');chip.classList.toggle('hidden',!need);
+ $('#musicChipTxt').textContent=SRV.err&&SRV.code?'Music is off · tap for details':'Enter the party code for music';
+ $('#musicHint').textContent=on?'On · playing from the Pitch Party playlist':'Off · songs play with the guide melody';
+ $('#codeForm').classList.toggle('hidden',!!SRV.code);
+ $('#codeForget').classList.toggle('hidden',!SRV.code);
+ const m=$('#musicMsg');m.textContent=SRV.err||(on?'':'Ask the host for the party code. You only enter it once on this device.');m.className='msg'+(SRV.err?' err':'');
+}
+$('#codeForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#codeIn').value.trim();if(!v)return;
+ SRV.code=v;SRV.err='';const m=$('#musicMsg');m.textContent='Checking…';m.className='msg';
+ try{await spAccess(true);ls.set('pp-code',v);$('#codeIn').value='';renderMusic();spLoad()}catch(err){renderMusic()}});
+$('#codeForget').addEventListener('click',()=>{SRV.code='';SRV.err='';SRV.tok=null;ls.del('pp-code');SPS.me=null;SPS.tracks=[];renderMusic();renderSongs()});
 function openSettings(){G.settingsFrom=document.activeElement;$('#settings').classList.remove('hidden');renderSettings();$('#setClose').focus();
  if(prefs.mic&&(!DEVS.length||micPerm))listDevs().then(renderSettings)}
 function closeSettings(){$('#settings').classList.add('hidden');if(G.screen==='lobby')renderLobby();if(G.settingsFrom&&G.settingsFrom.focus)G.settingsFrom.focus()}
@@ -1014,7 +1034,7 @@ function renderSettings(){
  $('#devList').innerHTML=list.map(d=>`<button class="dev" data-id="${esc(d.id)}" aria-pressed="${d.id===(prefs.micDev||'')}"><span class="radio"></span><span style="flex:1">${esc(d.label)}</span></button>`).join('');
  $('#micAllow').classList.toggle('hidden',micPerm);
  $('#zoom').value=prefs.zoom;$('#zoomVal').textContent=(+prefs.zoom).toFixed(2)+'×';$('#zoomIn').style.transform=`scale(${prefs.zoom})`;
- $('#guide').value=prefs.guide;
+ $('#guide').value=prefs.guide;renderMusic();
  if(G.screen==='lobby')$('#micMsg').textContent='This is the default mic. Each player can pick their own in the lobby.';
 }
 $('#micSw').addEventListener('click',async()=>{prefs.mic=!prefs.mic;savePrefs();renderSettings();if(prefs.mic&&!micPerm){try{await getMic(prefs.micDev);renderSettings()}catch(e){$('#micMsg').textContent=e.message;$('#micMsg').className='msg err'}}});
