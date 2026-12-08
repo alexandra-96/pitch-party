@@ -14,7 +14,7 @@
 :root{--z:1;--bg:#140A3A;--deep:#0D0726;--lane:#0B0524;--ink:#fff;--dim:#C9C2F0;--sun:#FFD60A;--sunD:#B38F00;--cyan:#3DDCFF;--hit:#3DF59A;--violet:#8D7CFF;--orange:#FF8A3D;--line:rgba(255,255,255,.12)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden}
-canvas{position:fixed;inset:0;display:block}
+canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.1);padding:0 16px;font-weight:700}
 button:hover{background:rgba(255,255,255,.18)}
@@ -349,7 +349,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:28px}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const cv=$('#cv'),g=cv.getContext('2d');
 let W=0,H=0;
-function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*d);cv.height=Math.round(H*d);cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(d,0,0,d,0,0);
  document.documentElement.style.setProperty('--z',Math.max(1,Math.min(1.6,W/1440,H/900)).toFixed(3))}
 addEventListener('resize',resize);resize();
 
