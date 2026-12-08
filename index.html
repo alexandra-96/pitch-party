@@ -217,7 +217,6 @@ input[type=range]{width:100%;accent-color:var(--sun);height:28px}
  <main class="menuGrid">
   <section class="col" aria-label="Songs">
    <div class="colHead"><h2 class="disp">Your songs</h2><span class="lbl" id="songCount"></span></div>
-   <div id="sp"></div>
    <p class="msg" id="spMsg"></p>
    <div class="list" id="songs"></div>
    <p class="msg" id="libNote">Loading songs…</p>
@@ -300,8 +299,6 @@ input[type=range]{width:100%;accent-color:var(--sun);height:28px}
   <h2 class="disp">Paused</h2>
   <div class="pauseList">
    <button class="go slant disp" id="resume" style="font-size:22px">Resume</button>
-   <div class="r"><button id="nEarly" title="[ key, Shift for bigger steps">Notes earlier</button><button id="nLate" title="] key">Notes later</button></div>
-   <p class="msg" style="margin:0">If the notes don't line up with the music, nudge them. Each song remembers its setting.</p>
    <div class="r"><button id="restart">Restart song</button><button data-settings>Settings</button></div>
    <button id="quit">Quit to songs</button>
   </div>
@@ -551,7 +548,7 @@ async function play(def){
  const start=ctx.currentTime+1;
  S={song,start,done:false,lastT:null,paused:false,kLine:-2,players:party.map((p,i)=>newPlayer(p,i,song)),solo:party.length===1};
  for(const P of S.players)P.mic=prefs.mic?MICS[P.dev||'']:null;
- if(song.spotify){S.waiting=true;S.start=ctx.currentTime+9999;S.offset=parseFloat(ls.get('pp-off-'+song.spotify.id))||0}else scheduleGuide(song,start);
+ if(song.spotify){S.waiting=true;S.start=ctx.currentTime+9999;S.offset=song.offset||0}else scheduleGuide(song,start);
  if(song.buffer){const src=ctx.createBufferSource();src.buffer=song.buffer;src.connect(master);src.start(start);S.src=src}
  show('game');
  $('#hudSolo').classList.toggle('hidden',!S.solo);$('#hudParty').classList.toggle('hidden',S.solo);
@@ -572,9 +569,6 @@ $('#restart').addEventListener('click',()=>{const d=curDef;stopAudio();S=null;$(
 function overdrive(){if(!S||S.done||S.paused)return;const t=ctx.currentTime-S.start;
  for(const P of S.players)if(P.od>=.5&&t>P.odUntil){P.odUntil=t+P.od*16;P.od=0;P.pops.push({txt:'OVERDRIVE!',c:'#FFD60A',t0:t})}}
 $('#odBtn').addEventListener('click',overdrive);
-function nudge(d){if(!S||S.done)return;S.offset=(S.offset||0)+d;S.start+=d;
- const t=ctx.currentTime-S.start;S.players[0].pops.push({txt:'Notes '+(S.offset>=0?'+':'')+S.offset.toFixed(2)+'s',c:'#CDBDFF',t0:t});if(S.song.spotify)ls.set('pp-off-'+S.song.spotify.id,S.offset)}
-$('#nEarly').addEventListener('click',()=>nudge(-.1));$('#nLate').addEventListener('click',()=>nudge(.1));
 
 const PTS={PERFECT:100,GREAT:70,GOOD:40,MISS:0},COL={PERFECT:'#3DF59A',GREAT:'#3DDCFF',GOOD:'#FFD60A',MISS:'#FF8A3D'},LBL={PERFECT:'Perfect!',GREAT:'Great',GOOD:'Good',MISS:'Miss'};
 function judge(P,i,t){
@@ -801,7 +795,7 @@ async function spTracks(pid){
  try{return await grab(`/playlists/${pid}/items?limit=50`)}catch(e){return await grab(`/playlists/${pid}/tracks?limit=50`)}
 }
 async function spLoad(){
- try{spMsg('Loading your Pitch Party playlist…');
+ try{spMsg('');
   SPS.me=await spApi('/me');
   let url='/me/playlists?limit=50',found=null;
   while(url&&!found){const j=await spApi(url);found=(j.items||[]).find(p=>p&&PP_NAME.test((p.name||'').trim()))||null;url=j.next?j.next.replace('https://api.spotify.com/v1',''):null}
@@ -811,15 +805,7 @@ async function spLoad(){
  }catch(e){spMsg(e.message,true)}
  renderSp();renderSongs();
 }
-function renderSp(){
- const el=$('#sp');
- if(!SPS.me){el.innerHTML=`<button class="dash slant" id="spIn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Connect Spotify to hear the music</button>`;return}
- el.innerHTML=`<div class="spbar"><div class="r" style="justify-content:space-between;flex-wrap:wrap"><small>Spotify · <b style="color:#fff">${esc(SPS.me.display_name||SPS.me.id)}</b> · playlist <b style="color:#fff">${esc((SPS.pl&&SPS.pl.name)||'Pitch Party')}</b> · ${SPS.tracks.length} songs</small><span class="r"><button id="spRe" style="min-height:32px;font-size:13px">Refresh</button><button id="spOut" style="min-height:32px;font-size:13px">Sign out</button></span></div></div>`;
-}
-$('#sp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id==='spIn')spLogin();
- else if(b.id==='spOut'){ls.del('pp-sp-tok');SPS.me=null;SPS.tracks=[];if(spPlayer)spPlayer.disconnect();spMsg('');renderSp();renderSongs()}
- else if(b.id==='spRe')spLoad()});
+function renderSp(){} // players never see Spotify; the host connects a device once with ?connect-spotify
 function spDef(t){const r=SONGS.find(x=>x.entry&&sameSong(x.entry,t));if(r&&!ls.get('pp-chart-'+t.id)){ls.set('pp-uri-'+r.entry.file,t.uri);return r}return{title:t.name,by:t.artist+' · Spotify',make:()=>{const s=parseUS(ls.get('pp-chart-'+t.id));s.title=t.name;s.by=t.artist;s.spotify={uri:t.uri,id:t.id};return s}}}
 let spPlayer=null,spDevice=null,spReady=null;
 function spSDK(){
@@ -853,7 +839,9 @@ setInterval(()=>{if(S&&S.song.spotify&&spPlayer&&!S.done&&!S.waiting&&!S.paused)
 (async()=>{const q=new URLSearchParams(location.search);
  if(q.get('error')){spMsg('Spotify sign-in was cancelled.',true);history.replaceState(null,'',location.pathname)}
  if(q.get('code')){try{await spToken({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SP.redirect,code_verifier:ls.get('pp-sp-ver')||''})}catch(e){spMsg(e.message,true)}history.replaceState(null,'',location.pathname)}
- if(spTok())spLoad();else renderSp();
+ if(q.has('connect-spotify')){history.replaceState(null,'',location.pathname);return spLogin()}
+ if(q.has('disconnect-spotify')){ls.del('pp-sp-tok');history.replaceState(null,'',location.pathname)}
+ if(spTok())spLoad();
 })();
 
 /* ---------- song library (songs/ folder in the repo) ---------- */
@@ -872,16 +860,17 @@ async function findUri(e){
  return null;
 }
 function libDef(e){return{title:e.title,by:e.artist,make:async()=>{
- const s=parseUS(await getChart(e));s.title=e.title;s.by=e.artist;
+ const s=parseUS(await getChart(e));s.title=e.title;s.by=e.artist;s.offset=parseFloat(e.offset)||0;
+ if(e.spotify&&spTok()){const uri=/^spotify:track:/.test(e.spotify)?e.spotify:'spotify:track:'+String(e.spotify).split('/').pop().split('?')[0];s.spotify={uri,id:uri.split(':').pop()};return s}
  const uri=await findUri(e);
  if(uri){s.spotify={uri,id:uri.split(':').pop()};return s}
  if(e.audio){ensureCtx();const r=await fetch('songs/'+encodeURIComponent(e.audio));s.buffer=await ctx.decodeAudioData(await r.arrayBuffer());return s}
- s.note=spTok()?'Couldn’t find this song on Spotify, so it plays with the guide melody only.':'Connect Spotify to hear the music. For now it plays with the guide melody only.';return s}}}
+ s.note='This song plays with the guide melody only.';return s}}}
 async function loadLibrary(){
  try{const r=await fetch('songs/index.json',{cache:'no-cache'});if(!r.ok)throw 0;
   const list=await r.json();SONGS.length=0;list.forEach(e=>SONGS.push({...libDef(e),entry:e}));
-  $('#libNote').textContent=list.length+' songs from your songs folder'+(spTok()?' play from Spotify.':'. Connect Spotify to hear the music.');
- }catch(e){$('#libNote').textContent='Couldn’t load the song list. Open the game from your Vercel link.'}
+  $('#libNote').textContent='';
+ }catch(e){$('#libNote').textContent='Couldn’t load the song list.'}
  renderSongs();
 }
 
@@ -901,9 +890,7 @@ async function statsFor(it){
 function buildItems(){
  const out=[],used=new Set(),repo=t=>SONGS.find(x=>x.entry&&sameSong(x.entry,t));
  for(const s of SONGS){const t=SPS.tracks.find(t=>sameSong(s.entry,t));if(t)used.add(t.id);
-  out.push({key:'lib:'+s.entry.file,title:s.title,by:s.by,src:spTok()?'SPOTIFY':'CHART',def:s,entry:s.entry,img:t&&t.img,big:t&&t.big})}
- for(const t of SPS.tracks){if(used.has(t.id)||repo(t))continue;const has=!!ls.get('pp-chart-'+t.id);
-  out.push({key:'sp:'+t.id,title:t.name,by:t.artist,src:has?'SPOTIFY':'NEEDS CHART',def:has?spDef(t):null,track:t,img:t.img,big:t.big})}
+  out.push({key:'lib:'+s.entry.file,title:s.title,by:s.by,src:'',def:s,entry:s.entry,img:t&&t.img,big:t&&t.big})}
  for(const d of DEMOS)out.push({key:'demo:'+d.title,title:d.title,by:d.by,src:'BUILT-IN',def:d});
  return out;
 }
@@ -1051,7 +1038,7 @@ addEventListener('keydown',e=>{
  if(G.screen==='game'&&S){
   if(e.code==='Space'&&!S.paused){e.preventDefault();overdrive()}
   if(e.key==='Escape'){S.paused?resumeGame():pauseGame()}
-  if(e.key==='['||e.key===']')nudge((e.key===']'?1:-1)*(e.shiftKey?.25:.05));return}
+  return}
  if(typing)return;
  if(G.screen==='menu'){
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const i=G.items.indexOf(curItem()),j=Math.max(0,Math.min(G.items.length-1,i+(e.key==='ArrowDown'?1:-1)));if(G.items[j])select(G.items[j].key,true)}
