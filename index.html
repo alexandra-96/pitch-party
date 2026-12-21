@@ -89,6 +89,12 @@ select{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.22)
 .board li .who b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .board li .who small{font-size:13px;color:var(--sun);letter-spacing:.1em}
 .board li .pts{font-weight:800;font-variant-numeric:tabular-nums}
+.board li .av{flex:none;width:44px;height:54px;border-radius:10px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.board li.lead{background:rgba(255,214,10,.12);border:1px solid rgba(255,214,10,.5)}
+.board .sessNote{font-size:13px;color:var(--dim);margin:2px 0 0}
+.endBtn{background:rgba(255,79,163,.16);color:#FF8CC6;border-color:rgba(255,79,163,.45)}
+.endBtn:hover{background:rgba(255,79,163,.28)}
+.resRow .av{width:56px;height:68px;border-radius:12px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
 .empty{color:var(--dim);font-size:14px;padding:6px 2px}
 
 /* ---------- lobby ---------- */
@@ -213,6 +219,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:28px}
  <header class="top">
   <div class="logo disp">Pitch Party</div>
   <div class="spacer"></div>
+  <button class="slant endBtn" id="partyOver" style="display:flex;align-items:center;gap:8px;padding:0 20px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>Party is over</button>
   <button class="slant hidden" id="musicChip" data-settings aria-label="Turn on music" style="display:flex;align-items:center;gap:8px;padding:0 20px;background:rgba(255,214,10,.14);color:var(--sun)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="musicChipTxt">Enter the party code for music</span></button>
   <button class="iconbtn" data-settings aria-label="Settings"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
  </header>
@@ -226,7 +233,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:28px}
   <section class="hero" aria-label="Selected song" id="hero"></section>
   <section class="board" aria-label="Leaderboard">
    <div style="display:flex;align-items:center;gap:10px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFD60A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/></svg><h2 class="disp" style="margin:0;font-size:24px">Leaderboard</h2></div>
-   <div class="tabs" id="bTabs"><button class="slant" data-v="song">This song</button><button class="slant" data-v="all">All time</button></div>
+   <div class="tabs" id="bTabs"><button class="slant" data-v="party">Party</button><button class="slant" data-v="song">This song</button><button class="slant" data-v="all">All time</button></div>
    <ol id="bList"></ol>
   </section>
  </main>
@@ -236,21 +243,20 @@ input[type=range]{width:100%;accent-color:var(--sun);height:28px}
 <!-- ================= PARTY LOBBY ================= -->
 <div id="lobby" class="screen hidden">
  <header class="top">
-  <button class="slant" id="lobBack" style="display:flex;align-items:center;gap:8px;padding:0 22px 0 16px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Songs</button>
-  <h1 class="disp" style="margin:0;font-size:34px;color:var(--sun)">Party lobby</h1>
+  <div class="logo disp">Pitch Party</div>
+  <h1 class="disp" style="margin:0;font-size:34px;color:#fff">Who's singing?</h1>
   <div style="display:flex;flex-direction:column;line-height:1.15;padding-left:16px;border-left:2px solid rgba(255,255,255,.2);min-width:0">
-   <span class="lbl">Up next</span><b id="lobSong" style="font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></b>
+   <span class="lbl">Step 1 of 2</span><b id="lobSong" style="font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Pick your characters, then choose songs</b>
   </div>
   <div class="spacer"></div>
   <button class="iconbtn" data-settings aria-label="Settings"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
  </header>
  <main class="slots" id="slots"></main>
  <footer class="foot">
-  <span class="keys"><kbd>Esc</kbd>Back</span>
   <span id="lobMsg" class="msg" style="margin:0"></span>
   <div class="spacer"></div>
   <b id="readyCount" style="font-size:15px;color:#fff"></b>
-  <button class="go slant disp bigPlay" id="startBtn" style="font-size:26px">Start party</button>
+  <button class="go slant disp bigPlay" id="startBtn" style="font-size:26px">Lock in the party</button>
  </footer>
 </div>
 
@@ -522,7 +528,11 @@ function readVoice(m){
 }
 
 /* ---------- app state ---------- */
-const G={screen:'menu',sel:ls.get('pp-sel')||'',items:[],tab:'song',slots:null,lastParty:null,settingsFrom:null};
+const G={screen:'menu',sel:ls.get('pp-sel')||'',items:[],tab:'party',slots:null,lastParty:null,settingsFrom:null,final:false,
+ sess:jget('pp-sess',null)}; // the locked-in party and its running scores
+const saveSess=()=>G.sess?ls.set('pp-sess',JSON.stringify(G.sess)):ls.del('pp-sess');
+if(G.sess&&!(Array.isArray(G.sess.players)&&G.sess.players.length))G.sess=null;
+if(G.sess)G.lastParty=G.sess.players;
 let S=null,curDef=null;
 function show(id){G.screen=id;for(const s of ['menu','lobby','results'])$('#'+s).classList.toggle('hidden',s!==id);
  const game=id==='game';$('#hud').classList.toggle('hidden',!game);$('#lyrics').classList.toggle('hidden',!game);
@@ -551,8 +561,8 @@ function newPlayer(p,i,song){
 }
 async function play(def){
  ensureCtx();if(spPlayer&&spPlayer.activateElement)spPlayer.activateElement();
- const party=(G.lastParty||[]);if(!party.length)return;
- const lm=$('#lobMsg');lm.className='msg';lm.style.margin='0';
+ const party=(G.lastParty||[]);if(!party.length)return openLobby();
+ const lm=G.screen==='lobby'?$('#lobMsg'):$('#spMsg');lm.className='msg';
  if(prefs.mic){try{lm.textContent='Starting microphones…';for(const p of party)await getMic(p.dev);lm.textContent=''}catch(e){lm.textContent=e.message;lm.className='msg err';return}}
  curDef=def;let song;try{lm.textContent='Loading song…';song=await def.make();lm.textContent=song.note||''}catch(e){lm.textContent=e.message||'Could not load that song.';lm.className='msg err';return}
  if(song.spotify){try{lm.textContent='Starting Spotify…';await spSDK();lm.textContent=''}catch(e){lm.textContent=e.message;lm.className='msg err';return}}
@@ -757,19 +767,39 @@ function showResults(){
  if(!S)return;stopAudio();
  const N=S.song.notes.length,key=S.song.title,ranked=[...S.players].sort((a,b)=>b.score-a.score);
  if(prefs.mic){for(const P of S.players){(board[key]=board[key]||[]).push({name:P.name,score:P.score,acc:Math.round(P.accSum/N*100)})}
-  board[key].sort((a,b)=>b.score-a.score);board[key]=board[key].slice(0,10);saveBoard()}
+  board[key].sort((a,b)=>b.score-a.score);board[key]=board[key].slice(0,10);saveBoard();
+  if(G.sess){for(const P of S.players){const T=G.sess.tot[P.name]||(G.sess.tot[P.name]={score:0,songs:0});T.score+=P.score;T.songs++}G.sess.songs=(G.sess.songs||0)+1;saveSess()}}
+ G.final=false;$('#again').textContent='Sing it again';$('#back').textContent='Song list';
  $('#rSong').textContent=S.song.title+' · '+S.song.by;
  $('#rHead').textContent=S.solo?(starsFor(S.players[0].accSum/N)>=4?'Superstar!':starsFor(S.players[0].accSum/N)>=2?'Nice singing!':'Keep practising!'):ranked[0].name+' wins!';
  $('#rRows').innerHTML=ranked.map((P,i)=>{const acc=P.accSum/N,st=starsFor(acc);
   return `<div class="resRow${i===0&&!S.solo?' win':''}"><span class="rank disp" style="background:${P.color};color:#0D0726">${i+1}</span>
   <div style="display:flex;flex-direction:column;gap:6px;min-width:0"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:20px">${esc(P.name)}</b><span style="color:var(--dim)">as ${esc(P.char.name)} · ${esc(P.cfg.label)}</span><span class="starsRow">${starHTML(st)}</span></div>
-  <div class="stats"><span><b>${Math.round(acc*100)}%</b>in tune</span><span><b>${P.noteF?Math.round(P.heardF/P.noteF*100):0}%</b>mic heard you</span><span><b>${P.best}</b>best streak</span><span><b>${P.counts.MISS}</b>missed</span></div></div>
+  <div class="stats"><span><b>${Math.round(acc*100)}%</b>in tune</span><span><b>${P.noteF?Math.round(P.heardF/P.noteF*100):0}%</b>mic heard you</span><span><b>${P.best}</b>best streak</span><span><b>${P.counts.MISS}</b>missed</span>${G.sess&&G.sess.tot[P.name]&&!S.solo?`<span><b>${G.sess.tot[P.name].score.toLocaleString('en-US')}</b>party total</span>`:''}</div></div>
   <span class="big disp">${P.score.toLocaleString('en-US')}</span></div>`}).join('');
  $('#rNote').textContent=prefs.mic?'Scores saved to the family leaderboard.':'Watch mode: scores are not saved. Turn the mic on in Settings to compete.';
  show('results');$('#again').focus();
 }
-$('#again').addEventListener('click',()=>{stopAudio();S=null;show('lobby');play(curDef)});
-$('#back').addEventListener('click',toMenu);
+$('#again').addEventListener('click',()=>{if(G.final)return endParty();stopAudio();S=null;show('menu');play(curDef)});
+$('#back').addEventListener('click',()=>{if(G.final){G.final=false;show('menu');renderSongs();return}toMenu()});
+// "Party is over": final standings for the whole party, then back to character select
+function showFinal(){
+ const sess=G.sess;if(!sess)return openLobby();
+ const rows=sess.players.map(p=>({p,t:sess.tot[p.name]||{score:0,songs:0}})).sort((a,b)=>b.t.score-a.t.score);
+ const any=rows.some(r=>r.t.score>0);G.final=true;
+ $('#rSong').textContent='Party over · '+(sess.songs||0)+' song'+(sess.songs===1?'':'s')+' sung';
+ $('#rHead').textContent=!any?'Thanks for singing!':rows.length===1?'Great show, '+rows[0].p.name+'!':rows[0].p.name+' wins the party!';
+ $('#rRows').innerHTML=rows.map((r,i)=>{const c=CHARS[r.p.char]||CHARS[0];
+  return `<div class="resRow${i===0&&any&&rows.length>1?' win':''}" style="grid-template-columns:40px 56px minmax(0,1fr) auto"><span class="rank disp" style="background:${r.p.color};color:#0D0726">${i+1}</span>
+  <span class="av" style="background:${r.p.color}33">${avatar(c,50,62)}</span>
+  <div style="display:flex;flex-direction:column;gap:4px;min-width:0"><b style="font-size:20px">${esc(r.p.name)}</b><span style="color:var(--dim)">as ${esc(c.name)} · ${r.t.songs} song${r.t.songs===1?'':'s'}</span></div>
+  <span class="big disp">${r.t.score.toLocaleString('en-US')}</span></div>`}).join('');
+ $('#rNote').textContent=prefs.mic?'Party scores are also on the All time leaderboard.':'Watch mode: party scores only count with the mic on.';
+ $('#again').textContent='New party';$('#back').textContent='Keep partying';
+ show('results');$('#again').focus();
+}
+function endParty(){G.final=false;G.sess=null;saveSess();G.lastParty=null;if(G.slots)G.slots.forEach(s=>{if(s&&s!=='joining')s.ready=false});openLobby()}
+$('#partyOver').addEventListener('click',showFinal);
 
 /* ---------- Spotify: login (PKCE), your playlists, playback ---------- */
 // Music plays from the host's Spotify account. The server (api/spotify-token.js) keeps that login and hands
@@ -923,11 +953,19 @@ async function renderHero(){
  const lv=$('#hLvl');if(lv){lv.innerHTML=[1,2,3,4,5].map(k=>`<i class="${k<=s.lvl?'on':''}"></i>`).join('');lv.setAttribute('aria-label',s.lvl+' of 5')}
 }
 $('#songs').addEventListener('click',e=>{const b=e.target.closest('.srow');if(b)select(b.dataset.k)});
-$('#songs').addEventListener('dblclick',e=>{const b=e.target.closest('.srow');if(b)toLobby()});
+$('#songs').addEventListener('dblclick',e=>{const b=e.target.closest('.srow');if(b)playSel()});
 $('#hero').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=curItem();
- if(b.id==='playBtn')toLobby()});
+ if(b.id==='playBtn')playSel()});
+function playSel(){const it=curItem();if(it&&it.def)play(it.def)}
 function renderBoard(){
  $$('#bTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===G.tab));
+ if(G.tab==='party'){const sess=G.sess;
+  if(!sess){$('#bList').innerHTML='<li class="empty" style="background:none">No party yet.</li>';return}
+  const rows=sess.players.map(p=>({p,t:sess.tot[p.name]||{score:0,songs:0}})).sort((a,b)=>b.t.score-a.t.score),lead=rows[0].t.score>0;
+  $('#bList').innerHTML=rows.map((r,i)=>{const c=CHARS[r.p.char]||CHARS[0];
+   return `<li class="${i===0&&lead&&rows.length>1?'lead':''}"><span class="av" style="background:${r.p.color}33;box-shadow:inset 0 0 0 2px ${r.p.color}">${avatar(c,40,50)}</span><span class="who"><b>${esc(r.p.name)}</b><small style="color:${r.p.color};letter-spacing:0">${esc(c.name)} · ${r.t.songs} song${r.t.songs===1?'':'s'}</small></span><span class="pts">${r.t.score.toLocaleString('en-US')}</span></li>`}).join('')
+   +`<li class="sessNote" style="background:none;padding:2px 4px">${(sess.songs||0)?sess.songs+' song'+(sess.songs===1?'':'s')+' this party':'Pick a song to start racking up points.'}${prefs.mic?'':' Turn the mic on to score.'}</li>`;
+  return}
  let rows=[];const it=curItem();
  if(G.tab==='song'){rows=((it&&board[it.title])||[]).map(r=>({name:r.name,score:r.score,sub:'★'.repeat(starsFor(r.acc/100))+'☆'.repeat(5-starsFor(r.acc/100))}))}
  else{const tot={};for(const [song,rs] of Object.entries(board)){const best={};for(const r of rs)best[r.name]=Math.max(best[r.name]||0,r.score);for(const [n,s] of Object.entries(best)){tot[n]=tot[n]||{score:0,songs:0};tot[n].score+=s;tot[n].songs++}}
@@ -947,10 +985,8 @@ function loadParty(){
  return slots;
 }
 const saveParty=()=>ls.set('pp-party',JSON.stringify(G.slots.map(s=>s&&s!=='joining'?{name:s.name,char:s.char,diff:s.diff,dev:s.dev}:null)));
-async function toLobby(){
- const it=curItem();if(!it||!it.def)return;
- if(!G.slots)G.slots=loadParty();G.slots.forEach(s=>{if(s&&s!=='joining')s.ready=false});
- $('#lobSong').textContent=it.title+(it.def===DEMOS[0]?' · sings every player\'s name':'');$('#lobMsg').textContent='';
+async function openLobby(){
+ if(!G.slots)G.slots=loadParty();G.slots.forEach(s=>{if(s&&s!=='joining')s.ready=false});$('#lobMsg').textContent='';
  show('lobby');if(prefs.mic&&!DEVS.length)await listDevs();renderLobby();
 }
 function micOptions(sel){const list=DEVS.length?DEVS:[{id:'',label:'Default microphone'}];
@@ -999,10 +1035,10 @@ $('#slots').addEventListener('click',async e=>{const b=e.target.closest('[data-a
  saveParty();renderLobby()});
 $('#slots').addEventListener('change',e=>{const el=e.target.closest('select[data-a=dev]');if(!el)return;const s=G.slots[+el.dataset.i];s.dev=el.value;s.ready=false;saveParty();renderLobby()});
 $('#slots').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('nn')){e.preventDefault();addPlayer(+e.target.id.slice(2),e.target.value)}});
-$('#lobBack').addEventListener('click',()=>show('menu'));
 $('#startBtn').addEventListener('click',()=>{const joined=G.slots.filter(s=>s&&s!=='joining');if(!joined.length||!joined.every(s=>s.ready))return;
- G.lastParty=G.slots.map((s,i)=>s&&s!=='joining'?{...s,color:PCOL[i]}:null).filter(Boolean);
- const it=curItem();if(it&&it.def)play(it.def)});
+ G.lastParty=G.slots.map((s,i)=>s&&s!=='joining'?{name:s.name,char:s.char,diff:s.diff,dev:s.dev,color:PCOL[i]}:null).filter(Boolean);
+ G.sess={players:G.lastParty,tot:Object.fromEntries(G.lastParty.map(p=>[p.name,{score:0,songs:0}])),songs:0,started:Date.now()};saveSess();
+ G.tab='party';show('menu');renderSongs()});
 
 /* ---------- settings ---------- */
 function renderMusic(){
@@ -1062,14 +1098,14 @@ addEventListener('keydown',e=>{
  if(typing)return;
  if(G.screen==='menu'){
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const i=G.items.indexOf(curItem()),j=Math.max(0,Math.min(G.items.length-1,i+(e.key==='ArrowDown'?1:-1)));if(G.items[j])select(G.items[j].key,true)}
-  else if(e.key==='Enter'&&!e.target.closest('button,a,label'))toLobby();
+  else if(e.key==='Enter'&&!e.target.closest('button,a,label'))playSel();
   else if(e.key==='s'||e.key==='S')openSettings()}
- else if(G.screen==='lobby'){if(e.key==='Escape')show('menu')}
- else if(G.screen==='results'){if(e.key==='Escape')toMenu()}
+ else if(G.screen==='results'){if(e.key==='Escape')$('#back').click()}
 });
 addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!S.done)pauseGame()});
 
 renderSp();renderSongs();loadLibrary();
+if(!G.sess)openLobby();
 }
 </script>
 </body>
