@@ -15,6 +15,11 @@
   "artist": "Celia Cruz"
  },
  {
+  "file": "Juanes - A Dios le pido.txt",
+  "title": "A Dios le pido",
+  "artist": "Juanes"
+ },
+ {
   "file": "Olivia Rodrigo - drop dead.txt",
   "title": "drop dead",
   "artist": "Olivia Rodrigo"
@@ -28,5 +33,10 @@
   "file": "Sabrina Carpenter - because i liked a boy.txt",
   "title": "because i liked a boy",
   "artist": "Sabrina Carpenter"
+ },
+ {
+  "file": "Shakira - Ojos así.txt",
+  "title": "Ojos así",
+  "artist": "Shakira"
  }
 ]
