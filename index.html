@@ -107,6 +107,8 @@ select{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.22)
 @media(max-width:560px){.slots{grid-template-columns:minmax(0,1fr)}}
 .slot{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:rgba(13,7,38,.6);border:2px solid var(--line)}
 .slot .charRow svg{width:110px;height:136px}
+.slots.rows .joinCard,.slots.rows .picker{min-height:min(300px,40vh)}
+.slots.compact .host{display:none}
 .slots.compact .slot .charRow svg{width:84px;height:104px}.slots.compact .round{width:34px;height:34px;min-height:34px}.slots.compact .slotBody{padding-left:10px;padding-right:10px}
 @media(max-height:760px){.slot .charRow svg{width:76px;height:94px}.slot .vibe{display:none}.slotBody{gap:8px}}
 @media(max-height:700px){.slot .charRow svg{width:62px;height:77px}.slotBody{gap:6px;padding:8px 12px 12px}.levels button{min-height:34px}.slot select{min-height:34px}.slotHead{padding:4px 8px 4px 14px}.readyBtn{min-height:40px;font-size:18px}.slot .charRow .round{width:40px;height:40px;min-height:40px}#lobby .foot{padding-top:6px;padding-bottom:10px}}
@@ -1024,9 +1026,7 @@ function micOptions(sel){const list=DEVS.length?DEVS:[{id:'',label:'Default micr
 function renderLobby(){
  const joined=G.slots.filter(s=>s&&s!=='joining'),used=new Set(joined.map(s=>s.name.toLowerCase()));
  const avail=profiles.filter(p=>!used.has(p.name.toLowerCase()));
- const firstFree=G.slots.includes('joining')?-1:G.slots.indexOf(null);
  $('#slots').innerHTML=G.slots.map((s,i)=>{
-  if(!s&&i!==firstFree)return '';
   if(s==='joining')return `<section class="picker" aria-label="Join as player ${i+1}"><div style="display:flex;align-items:center;justify-content:space-between"><h2 class="disp" style="margin:0;font-size:24px">Who's joining?</h2>${joined.length?`<button class="iconbtn" data-a="cancel" data-i="${i}" aria-label="Cancel" style="width:36px;height:36px;min-height:36px">${ICON.x}</button>`:''}</div>
    <div style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:240px">${avail.map(p=>`<button class="prof slant" data-a="pick" data-i="${i}" data-n="${esc(p.name)}"><span class="dot" style="background:${PCOL[i]}">${esc(initial(p.name))}</span>${esc(p.name)}</button>`).join('')||'<span class="empty">No saved players yet.</span>'}</div>
    <div class="spacer"></div><label class="lbl" for="nn${i}">${avail.length?'Or a new player':'New player'}</label>
@@ -1047,7 +1047,7 @@ function renderLobby(){
  const pk=G.slots.indexOf('joining');if(pk>=0){const inp=$('#nn'+pk);if(inp&&!avail.length)inp.focus()}
 }
 function slotCols(){const el=$('#slots'),n=el.children.length||1;
- const cols=W<=560?1:W<=1000?2:n<=4?4:W>=1300?n:3;el.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;el.classList.toggle('compact',cols>=5)}
+ const cols=W<=560?1:W<=1000?2:W>=1150?n:3;el.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;el.classList.toggle('compact',cols>=5);el.classList.toggle('rows',cols<5)}
 addEventListener('resize',()=>{if(G.screen==='lobby')slotCols()});
 function addPlayer(i,name){
  name=(name||'').trim().slice(0,16);if(!name)return;
