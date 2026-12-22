@@ -80,7 +80,7 @@ select{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.22)
 .intensity i.on{background:var(--sun)}
 .bigPlay{padding:12px 64px;font-size:28px;min-height:60px}
 .board{display:flex;flex-direction:column;gap:10px;background:rgba(13,7,38,.55);border:1px solid var(--line);border-radius:14px;padding:18px;min-height:0;overflow-y:auto}
-.tabs{display:flex;gap:6px}.tabs button{flex:1;min-height:38px;font-size:13px}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;min-height:38px;font-size:13px;white-space:nowrap;padding:0 6px}
 .tabs button[aria-pressed=true]{background:#fff;color:#1B0F4D}
 .board ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .board li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05)}
@@ -89,6 +89,10 @@ select{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.22)
 .board li .who b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .board li .who small{font-size:13px;color:var(--sun);letter-spacing:.1em}
 .board li .pts{font-weight:800;font-variant-numeric:tabular-nums}
+.pname{display:flex;flex-direction:column;gap:4px}.pname input{min-height:44px;width:min(260px,60vw);padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#1B0F4D;color:#fff;font-size:16px}
+.board .ptitle{display:flex;flex-direction:column;background:none!important;padding:0 2px!important}.board .ptitle b{font-size:18px;color:var(--sun)}
+.board li.past{flex-direction:column;align-items:stretch;gap:2px}.board li.past .top2{display:flex;justify-content:space-between;gap:8px}.board li.past small{color:var(--dim);font-size:13px}
+#partyTag{font-size:15px;color:#fff;font-weight:700;padding-left:14px;border-left:2px solid rgba(255,255,255,.2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
 .board li .av{flex:none;width:44px;height:54px;border-radius:10px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
 .board li.lead{background:rgba(255,214,10,.12);border:1px solid rgba(255,214,10,.5)}
 .board .sessNote{font-size:13px;color:var(--dim);margin:2px 0 0}
@@ -103,6 +107,7 @@ select{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.22)
 @media(max-width:560px){.slots{grid-template-columns:minmax(0,1fr)}}
 .slot{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:rgba(13,7,38,.6);border:2px solid var(--line)}
 .slot .charRow svg{width:110px;height:136px}
+.slots.compact .slot .charRow svg{width:84px;height:104px}.slots.compact .round{width:34px;height:34px;min-height:34px}.slots.compact .slotBody{padding-left:10px;padding-right:10px}
 @media(max-height:760px){.slot .charRow svg{width:76px;height:94px}.slot .vibe{display:none}.slotBody{gap:8px}}
 @media(max-height:700px){.slot .charRow svg{width:62px;height:77px}.slotBody{gap:6px;padding:8px 12px 12px}.levels button{min-height:34px}.slot select{min-height:34px}.slotHead{padding:4px 8px 4px 14px}.readyBtn{min-height:40px;font-size:18px}.slot .charRow .round{width:40px;height:40px;min-height:40px}#lobby .foot{padding-top:6px;padding-bottom:10px}}
 .slot.ready{border-color:var(--hit)}
@@ -218,6 +223,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:28px}
 <div id="menu" class="screen">
  <header class="top">
   <div class="logo disp">Pitch Party</div>
+  <span id="partyTag"></span>
   <div class="spacer"></div>
   <button class="slant endBtn" id="partyOver" style="display:flex;align-items:center;gap:8px;padding:0 20px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>Party is over</button>
   <button class="slant hidden" id="musicChip" data-settings aria-label="Turn on music" style="display:flex;align-items:center;gap:8px;padding:0 20px;background:rgba(255,214,10,.14);color:var(--sun)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="musicChipTxt">Enter the party code for music</span></button>
@@ -233,7 +239,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:28px}
   <section class="hero" aria-label="Selected song" id="hero"></section>
   <section class="board" aria-label="Leaderboard">
    <div style="display:flex;align-items:center;gap:10px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFD60A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/></svg><h2 class="disp" style="margin:0;font-size:24px">Leaderboard</h2></div>
-   <div class="tabs" id="bTabs"><button class="slant" data-v="party">Party</button><button class="slant" data-v="song">This song</button><button class="slant" data-v="all">All time</button></div>
+   <div class="tabs" id="bTabs"><button class="slant" data-v="party">Party</button><button class="slant" data-v="song">Song</button><button class="slant" data-v="all">All time</button><button class="slant" data-v="past">Parties</button></div>
    <ol id="bList"></ol>
   </section>
  </main>
@@ -254,6 +260,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:28px}
  <main class="slots" id="slots"></main>
  <footer class="foot">
   <span id="lobMsg" class="msg" style="margin:0"></span>
+  <label class="pname"><span class="lbl">Party name</span><input id="partyName" maxlength="28" list="partyList" autocomplete="off" placeholder="Name this party"><datalist id="partyList"></datalist></label>
   <div class="spacer"></div>
   <b id="readyCount" style="font-size:15px;color:#fff"></b>
   <button class="go slant disp bigPlay" id="startBtn" style="font-size:26px">Lock in the party</button>
@@ -379,13 +386,14 @@ const DIFF={just:{label:'Just sing',tip:'Any note counts',tol:99,any:1,auto:1,pa
  medium:{label:'Medium',tip:'±1.5 semitones',tol:1.5,auto:1,partial:.15,need:1,pts:1},
  hard:{label:'Hard',tip:'±0.8 semitones, no key help',tol:.8,auto:0,partial:0,need:99,pts:1.5}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PCOL=['#3DDCFF','#FF8A3D','#3DF59A','#FF4FA3'];
+const MAXP=6,PCOL=['#3DDCFF','#FF8A3D','#3DF59A','#FF4FA3','#FFE14D','#B58CFF'];
 const CHARS=[
  {name:'Nova',vibe:'Pop diva · big high notes',body:'#FF4FA3',hair:'#FFD60A',skin:'#F2C7A5'},
  {name:'Bolt',vibe:'Rock shouter · power choruses',body:'#3DDCFF',hair:'#1B0F4D',skin:'#8D5A3B'},
  {name:'Echo',vibe:'Smooth crooner · low and steady',body:'#3DF59A',hair:'#7B3FE4',skin:'#C68B59'},
  {name:'Pip',vibe:'Tiny but loud · great for kids',body:'#FF8A3D',hair:'#2A1A6B',skin:'#F5D6C0'},
- {name:'Juno',vibe:'Harmony queen · duet ready',body:'#8D7CFF',hair:'#FF4FA3',skin:'#5E3B26'}];
+ {name:'Juno',vibe:'Harmony queen · duet ready',body:'#8D7CFF',hair:'#FF4FA3',skin:'#5E3B26'},
+ {name:'Zed',vibe:'Fast talker · rap verses',body:'#FFE14D',hair:'#14A38B',skin:'#E0AC69'}];
 const avatar=(c,w,h)=>`<svg role="img" aria-label="${esc(c.name)}" width="${w}" height="${h}" viewBox="0 0 200 248"><path d="M40 248 C40 180 60 150 100 150 C140 150 160 180 160 248 Z" fill="${c.body}"/><circle cx="100" cy="92" r="56" fill="${c.skin}"/><path d="M44 86 C44 40 74 26 100 26 C132 26 158 44 156 86 C140 66 118 58 92 60 C72 62 56 72 44 86 Z" fill="${c.hair}"/><rect x="38" y="80" width="14" height="30" rx="7" fill="#1B0F4D"/><rect x="148" y="80" width="14" height="30" rx="7" fill="#1B0F4D"/><path d="M45 82 C45 30 155 30 155 82" fill="none" stroke="#1B0F4D" stroke-width="6"/><circle cx="80" cy="96" r="7" fill="#1B0F4D"/><circle cx="120" cy="96" r="7" fill="#1B0F4D"/><path d="M84 118 Q100 132 116 118" fill="none" stroke="#1B0F4D" stroke-width="5" stroke-linecap="round"/></svg>`;
 const ICON={left:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
  right:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
@@ -530,9 +538,18 @@ function readVoice(m){
 /* ---------- app state ---------- */
 const G={screen:'menu',sel:ls.get('pp-sel')||'',items:[],tab:'party',slots:null,lastParty:null,settingsFrom:null,final:false,
  sess:jget('pp-sess',null)}; // the locked-in party and its running scores
-const saveSess=()=>G.sess?ls.set('pp-sess',JSON.stringify(G.sess)):ls.del('pp-sess');
+let parties=jget('pp-parties',{}); // party name -> {name,created,updated,songs,tot:{player:{score,songs,char,color}}}
+const partyKey=n=>String(n||'').trim().toLowerCase();
+function saveSess(){
+ if(!G.sess){ls.del('pp-sess');return}
+ ls.set('pp-sess',JSON.stringify(G.sess));
+ const k=partyKey(G.sess.name),old=parties[k]||{created:G.sess.started||Date.now(),tot:{}};
+ const tot={...old.tot};for(const p of G.sess.players){const T=G.sess.tot[p.name]||{score:0,songs:0};tot[p.name]={score:T.score,songs:T.songs,char:p.char,color:p.color}}
+ parties[k]={name:G.sess.name,created:old.created,updated:Date.now(),songs:G.sess.songs||0,tot};
+ ls.set('pp-parties',JSON.stringify(parties));
+}
 if(G.sess&&!(Array.isArray(G.sess.players)&&G.sess.players.length))G.sess=null;
-if(G.sess)G.lastParty=G.sess.players;
+if(G.sess){G.lastParty=G.sess.players;if(!G.sess.name)G.sess.name='Party'}
 let S=null,curDef=null;
 function show(id){G.screen=id;for(const s of ['menu','lobby','results'])$('#'+s).classList.toggle('hidden',s!==id);
  const game=id==='game';$('#hud').classList.toggle('hidden',!game);$('#lyrics').classList.toggle('hidden',!game);
@@ -787,14 +804,14 @@ function showFinal(){
  const sess=G.sess;if(!sess)return openLobby();
  const rows=sess.players.map(p=>({p,t:sess.tot[p.name]||{score:0,songs:0}})).sort((a,b)=>b.t.score-a.t.score);
  const any=rows.some(r=>r.t.score>0);G.final=true;
- $('#rSong').textContent='Party over · '+(sess.songs||0)+' song'+(sess.songs===1?'':'s')+' sung';
+ $('#rSong').textContent=sess.name+' · party over · '+(sess.songs||0)+' song'+(sess.songs===1?'':'s')+' sung';
  $('#rHead').textContent=!any?'Thanks for singing!':rows.length===1?'Great show, '+rows[0].p.name+'!':rows[0].p.name+' wins the party!';
  $('#rRows').innerHTML=rows.map((r,i)=>{const c=CHARS[r.p.char]||CHARS[0];
   return `<div class="resRow${i===0&&any&&rows.length>1?' win':''}" style="grid-template-columns:40px 56px minmax(0,1fr) auto"><span class="rank disp" style="background:${r.p.color};color:#0D0726">${i+1}</span>
   <span class="av" style="background:${r.p.color}33">${avatar(c,50,62)}</span>
   <div style="display:flex;flex-direction:column;gap:4px;min-width:0"><b style="font-size:20px">${esc(r.p.name)}</b><span style="color:var(--dim)">as ${esc(c.name)} · ${r.t.songs} song${r.t.songs===1?'':'s'}</span></div>
   <span class="big disp">${r.t.score.toLocaleString('en-US')}</span></div>`}).join('');
- $('#rNote').textContent=prefs.mic?'Party scores are also on the All time leaderboard.':'Watch mode: party scores only count with the mic on.';
+ $('#rNote').textContent=prefs.mic?'Saved as “'+sess.name+'”. Find it under Parties on the leaderboard, or type the same name to keep it going.':'Watch mode: party scores only count with the mic on.';
  $('#again').textContent='New party';$('#back').textContent='Keep partying';
  show('results');$('#again').focus();
 }
@@ -958,13 +975,20 @@ $('#hero').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.id==='playBtn')playSel()});
 function playSel(){const it=curItem();if(it&&it.def)play(it.def)}
 function renderBoard(){
+ $('#partyTag').textContent=G.sess?G.sess.name:'';
  $$('#bTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===G.tab));
  if(G.tab==='party'){const sess=G.sess;
   if(!sess){$('#bList').innerHTML='<li class="empty" style="background:none">No party yet.</li>';return}
   const rows=sess.players.map(p=>({p,t:sess.tot[p.name]||{score:0,songs:0}})).sort((a,b)=>b.t.score-a.t.score),lead=rows[0].t.score>0;
-  $('#bList').innerHTML=rows.map((r,i)=>{const c=CHARS[r.p.char]||CHARS[0];
+  $('#bList').innerHTML=`<li class="ptitle"><span class="lbl">This party</span><b>${esc(sess.name)}</b></li>`+rows.map((r,i)=>{const c=CHARS[r.p.char]||CHARS[0];
    return `<li class="${i===0&&lead&&rows.length>1?'lead':''}"><span class="av" style="background:${r.p.color}33;box-shadow:inset 0 0 0 2px ${r.p.color}">${avatar(c,40,50)}</span><span class="who"><b>${esc(r.p.name)}</b><small style="color:${r.p.color};letter-spacing:0">${esc(c.name)} · ${r.t.songs} song${r.t.songs===1?'':'s'}</small></span><span class="pts">${r.t.score.toLocaleString('en-US')}</span></li>`}).join('')
    +`<li class="sessNote" style="background:none;padding:2px 4px">${(sess.songs||0)?sess.songs+' song'+(sess.songs===1?'':'s')+' this party':'Pick a song to start racking up points.'}${prefs.mic?'':' Turn the mic on to score.'}</li>`;
+  return}
+ if(G.tab==='past'){const list=Object.values(parties).sort((a,b)=>b.updated-a.updated);
+  $('#bList').innerHTML=list.length?list.map(p=>{const ps=Object.entries(p.tot).sort((a,b)=>b[1].score-a[1].score);
+   return `<li class="past"><div class="top2"><b>${esc(p.name)}</b><small>${new Date(p.updated).toLocaleDateString('en-US',{month:'short',day:'numeric'})} · ${p.songs} song${p.songs===1?'':'s'}</small></div>
+    ${ps.map(([n,v],i)=>`<div class="top2"><span style="color:${esc(v.color||'#fff')}">${i===0&&v.score>0?'★ ':''}${esc(n)}</span><span class="pts">${v.score.toLocaleString('en-US')}</span></div>`).join('')}</li>`}).join('')
+   :'<li class="empty" style="background:none">No saved parties yet.</li>';
   return}
  let rows=[];const it=curItem();
  if(G.tab==='song'){rows=((it&&board[it.title])||[]).map(r=>({name:r.name,score:r.score,sub:'★'.repeat(starsFor(r.acc/100))+'☆'.repeat(5-starsFor(r.acc/100))}))}
@@ -979,14 +1003,20 @@ $('#bTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 /* ---------- party lobby ---------- */
 function loadParty(){
  let saved=jget('pp-party',null);
- const slots=[null,null,null,null];
- if(Array.isArray(saved))saved.slice(0,4).forEach((p,i)=>{if(p&&profiles.some(x=>x.name===p.name))slots[i]={name:p.name,char:p.char|0,diff:DIFF[p.diff]?p.diff:prefs.diff,dev:p.dev||'',ready:false}});
+ const slots=Array(MAXP).fill(null);
+ if(Array.isArray(saved))saved.slice(0,MAXP).forEach((p,i)=>{if(p&&profiles.some(x=>x.name===p.name))slots[i]={name:p.name,char:p.char|0,diff:DIFF[p.diff]?p.diff:prefs.diff,dev:p.dev||'',ready:false}});
  if(!slots.some(Boolean)){if(profiles[0])slots[0]={name:profiles[0].name,char:0,diff:prefs.diff,dev:prefs.micDev,ready:false};else slots[0]='joining'}
  return slots;
 }
 const saveParty=()=>ls.set('pp-party',JSON.stringify(G.slots.map(s=>s&&s!=='joining'?{name:s.name,char:s.char,diff:s.diff,dev:s.dev}:null)));
+function defaultPartyName(){const d=new Date();return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' party'}
+function renderPartyName(){const inp=$('#partyName');if(!inp.value)inp.value=ls.get('pp-lastparty')||defaultPartyName();
+ $('#partyList').innerHTML=Object.values(parties).sort((a,b)=>b.updated-a.updated).map(p=>`<option value="${esc(p.name)}">`).join('');partyHint()}
+function partyHint(){const old=parties[partyKey($('#partyName').value)];
+ $('#lobMsg').className='msg';$('#lobMsg').textContent=old?'Continuing “'+old.name+'”: returning singers keep their scores.':''}
+$('#partyName').addEventListener('input',partyHint);
 async function openLobby(){
- if(!G.slots)G.slots=loadParty();G.slots.forEach(s=>{if(s&&s!=='joining')s.ready=false});$('#lobMsg').textContent='';
+ if(!G.slots)G.slots=loadParty();G.slots.forEach(s=>{if(s&&s!=='joining')s.ready=false});$('#lobMsg').textContent='';renderPartyName();
  show('lobby');if(prefs.mic&&!DEVS.length)await listDevs();renderLobby();
 }
 function micOptions(sel){const list=DEVS.length?DEVS:[{id:'',label:'Default microphone'}];
@@ -994,12 +1024,14 @@ function micOptions(sel){const list=DEVS.length?DEVS:[{id:'',label:'Default micr
 function renderLobby(){
  const joined=G.slots.filter(s=>s&&s!=='joining'),used=new Set(joined.map(s=>s.name.toLowerCase()));
  const avail=profiles.filter(p=>!used.has(p.name.toLowerCase()));
+ const firstFree=G.slots.includes('joining')?-1:G.slots.indexOf(null);
  $('#slots').innerHTML=G.slots.map((s,i)=>{
+  if(!s&&i!==firstFree)return '';
   if(s==='joining')return `<section class="picker" aria-label="Join as player ${i+1}"><div style="display:flex;align-items:center;justify-content:space-between"><h2 class="disp" style="margin:0;font-size:24px">Who's joining?</h2>${joined.length?`<button class="iconbtn" data-a="cancel" data-i="${i}" aria-label="Cancel" style="width:36px;height:36px;min-height:36px">${ICON.x}</button>`:''}</div>
    <div style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:240px">${avail.map(p=>`<button class="prof slant" data-a="pick" data-i="${i}" data-n="${esc(p.name)}"><span class="dot" style="background:${PCOL[i]}">${esc(initial(p.name))}</span>${esc(p.name)}</button>`).join('')||'<span class="empty">No saved players yet.</span>'}</div>
    <div class="spacer"></div><label class="lbl" for="nn${i}">${avail.length?'Or a new player':'New player'}</label>
    <div style="display:flex;gap:6px"><input id="nn${i}" maxlength="16" placeholder="Their name" autocomplete="off"><button class="go" data-a="new" data-i="${i}" style="box-shadow:none">Add</button></div></section>`;
-  if(!s)return `<button class="joinCard" data-a="join" data-i="${i}"><span class="plus">${ICON.plus}</span><span class="disp" style="font-size:26px">Join the party</span><span style="font-size:13px;color:var(--dim)">P${i+1} · grab a mic</span></button>`;
+  if(!s)return `<button class="joinCard" data-a="join" data-i="${i}"><span class="plus">${ICON.plus}</span><span class="disp" style="font-size:26px">Join the party</span><span style="font-size:13px;color:var(--dim)">P${i+1} · up to ${MAXP} singers</span></button>`;
   const c=CHARS[s.char]||CHARS[0];
   return `<section class="slot${s.ready?' ready':''}" aria-label="Player ${i+1}, ${esc(s.name)}"><div class="slotHead" style="background:${PCOL[i]}"><span class="disp" style="font-size:20px">P${i+1}</span><span class="nm">${esc(s.name)}</span>${i===0?'<span class="host">HOST</span>':''}<button data-a="leave" data-i="${i}" aria-label="Remove ${esc(s.name)} from the party">${ICON.x}</button></div>
    <div class="slotBody"><div class="charRow"><button class="round" data-a="prev" data-i="${i}" aria-label="Previous character">${ICON.left}</button>${avatar(c,110,136)}<button class="round" data-a="next" data-i="${i}" aria-label="Next character">${ICON.right}</button></div>
@@ -1008,17 +1040,21 @@ function renderLobby(){
    <label style="display:flex;flex-direction:column;gap:5px"><span class="lbl">Mic</span><select data-a="dev" data-i="${i}"${prefs.mic?'':' disabled'}>${prefs.mic?micOptions(s.dev):'<option>Mic off · watch mode</option>'}</select></label>
    ${prefs.mic&&!micPerm?`<button data-a="allow" style="min-height:36px;font-size:13px">Allow mic to see device names</button>`:''}
    <div class="spacer"></div><button class="readyBtn slant disp${s.ready?' on':''}" data-a="ready" data-i="${i}">${s.ready?'Ready!':'Ready up'}</button></div></section>`}).join('');
+ slotCols();
  const ready=joined.filter(s=>s.ready).length,all=joined.length>0&&ready===joined.length;
  $('#readyCount').textContent=joined.length?ready+' of '+joined.length+' ready':'';
  $('#startBtn').disabled=!all;
  const pk=G.slots.indexOf('joining');if(pk>=0){const inp=$('#nn'+pk);if(inp&&!avail.length)inp.focus()}
 }
+function slotCols(){const el=$('#slots'),n=el.children.length||1;
+ const cols=W<=560?1:W<=1000?2:n<=4?4:W>=1300?n:3;el.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;el.classList.toggle('compact',cols>=5)}
+addEventListener('resize',()=>{if(G.screen==='lobby')slotCols()});
 function addPlayer(i,name){
  name=(name||'').trim().slice(0,16);if(!name)return;
  if(G.slots.some(s=>s&&s!=='joining'&&s.name.toLowerCase()===name.toLowerCase())){$('#lobMsg').textContent=name+' is already in the party.';return}
  if(!profiles.some(p=>p.name.toLowerCase()===name.toLowerCase())){profiles.push({name});saveProfiles()}
  const usedC=G.slots.filter(s=>s&&s!=='joining').map(s=>s.char);
- G.slots[i]={name,char:[0,1,2,3,4].find(k=>!usedC.includes(k))??0,diff:prefs.diff,dev:(DEVS[i]&&DEVS.length>1?DEVS[Math.min(i,DEVS.length-1)].id:prefs.micDev)||'',ready:false};
+ G.slots[i]={name,char:CHARS.map((_,k)=>k).find(k=>!usedC.includes(k))??0,diff:prefs.diff,dev:(DEVS[i]&&DEVS.length>1?DEVS[Math.min(i,DEVS.length-1)].id:prefs.micDev)||'',ready:false};
  if(i===0){prefs.name=name;savePrefs()}
  $('#lobMsg').textContent='';saveParty();renderLobby();
 }
@@ -1028,7 +1064,7 @@ $('#slots').addEventListener('click',async e=>{const b=e.target.closest('[data-a
  else if(a==='pick')return addPlayer(i,b.dataset.n);
  else if(a==='new')return addPlayer(i,$('#nn'+i).value);
  else if(a==='leave'){G.slots[i]=null;if(!G.slots.some(Boolean))G.slots[0]='joining'}
- else if(a==='prev'||a==='next'){s.char=(s.char+(a==='next'?1:4))%5;s.ready=false}
+ else if(a==='prev'||a==='next'){s.char=(s.char+(a==='next'?1:CHARS.length-1))%CHARS.length;s.ready=false}
  else if(a==='diff'){s.diff=b.dataset.v;s.ready=false}
  else if(a==='ready')s.ready=!s.ready;
  else if(a==='allow'){try{await getMic(prefs.micDev)}catch(err){$('#lobMsg').textContent=err.message;$('#lobMsg').className='msg err'}}
@@ -1037,7 +1073,9 @@ $('#slots').addEventListener('change',e=>{const el=e.target.closest('select[data
 $('#slots').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('nn')){e.preventDefault();addPlayer(+e.target.id.slice(2),e.target.value)}});
 $('#startBtn').addEventListener('click',()=>{const joined=G.slots.filter(s=>s&&s!=='joining');if(!joined.length||!joined.every(s=>s.ready))return;
  G.lastParty=G.slots.map((s,i)=>s&&s!=='joining'?{name:s.name,char:s.char,diff:s.diff,dev:s.dev,color:PCOL[i]}:null).filter(Boolean);
- G.sess={players:G.lastParty,tot:Object.fromEntries(G.lastParty.map(p=>[p.name,{score:0,songs:0}])),songs:0,started:Date.now()};saveSess();
+ const name=($('#partyName').value.trim()||defaultPartyName()).slice(0,28),old=parties[partyKey(name)];
+ G.sess={name:old?old.name:name,players:G.lastParty,tot:Object.fromEntries(G.lastParty.map(p=>{const o=old&&old.tot[p.name];return[p.name,{score:o?o.score:0,songs:o?o.songs:0}]})),songs:old?old.songs:0,started:Date.now()};
+ ls.set('pp-lastparty',G.sess.name);saveSess();
  G.tab='party';show('menu');renderSongs()});
 
 /* ---------- settings ---------- */

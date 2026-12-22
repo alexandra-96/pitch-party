@@ -4,7 +4,7 @@ A family karaoke game that mixes Fortnite Festival, Guitar Hero and Dance Dance 
 
 - Open `index.html` over https or on localhost. Browsers only allow the microphone on secure pages.
 - **Song select:** the songs listed in `songs/index.json` plus four built-in public-domain tunes, with a per-song family leaderboard and an all-time board. Players only pick a song, a level and sing.
-- **Party first (couch co-op):** the game opens on character select. Up to 4 players join from a saved profile or as a new player and pick a character, a difficulty and a mic, then lock in the party.
+- **Party first (couch co-op):** the game opens on character select. Up to 6 players join from a saved profile or as a new player and pick a character, a difficulty and a mic, name the party, then lock it in. Each party is saved under its name with every singer's score; typing the same name next time keeps it going.
 - **Song select:** the party picks songs and plays them back to back. The Party leaderboard shows each singer's avatar and running total. **Party is over** shows the final standings and goes back to character select.
 - **Singing:** solo shows big metrics up top (score, multiplier, streak, % on pitch, stars, Overdrive), the note lane in the middle and a separate lyrics band at the bottom. Party mode gives each player a lane and score card, with shared lyrics.
 - **Settings (cog):** mic on/off (off = watch mode), input device, level meter, lane zoom, guide melody volume.
