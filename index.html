@@ -946,7 +946,6 @@ function buildItems(){
  const out=[],used=new Set(),repo=t=>SONGS.find(x=>x.entry&&sameSong(x.entry,t));
  for(const s of SONGS){const t=SPS.tracks.find(t=>sameSong(s.entry,t));if(t)used.add(t.id);
   out.push({key:'lib:'+s.entry.file,title:s.title,by:s.by,src:'',def:s,entry:s.entry,img:t&&t.img,big:t&&t.big})}
- for(const d of DEMOS)out.push({key:'demo:'+d.title,title:d.title,by:d.by,src:'BUILT-IN',def:d});
  return out;
 }
 const artHTML=(it,big)=>{const im=big?(it.big||it.img):it.img;return im?`<img class="art" src="${esc(im)}" alt="">`:`<span class="art" aria-hidden="true" style="background:${artCol(it.title)}">${esc(initial(it.title))}</span>`};
