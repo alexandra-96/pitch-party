@@ -3,6 +3,7 @@
 A family karaoke game that mixes Fortnite Festival, Guitar Hero and Dance Dance Revolution. Sing into the mic and steer your voice onto the note bars as they scroll past.
 
 - Open `index.html` over https or on localhost. Browsers only allow the microphone on secure pages.
+- **Lyrics mode:** songs in the Pitch Party Spotify playlist that have no chart still show up (marked LYRICS). The game pulls timed lyrics from [LRCLIB](https://lrclib.net), shows them line by line, and scores each line on singing along (each player's mic) plus the words the browser's speech recognition hears (Chrome, Edge or Safari). Needs the Spotify music link.
 - **Song select:** the songs listed in `songs/index.json`, with a per-song family leaderboard and an all-time board. Players only pick a song, a level and sing.
 - **Party first (couch co-op):** the game opens on character select. Up to 6 players join from a saved profile or as a new player and pick a character, a difficulty and a mic, name the party, then lock it in. Each party is saved under its name with every singer's score; typing the same name next time keeps it going.
 - **Song select:** the party picks songs and plays them back to back. The Party leaderboard shows each singer's avatar and running total. **Party is over** shows the final standings and goes back to character select.

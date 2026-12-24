@@ -279,8 +279,8 @@ input[type=range]{width:100%;accent-color:var(--sun);height:28px}
    </div>
    <div class="tile"><span class="lbl">Score</span><span class="v disp" id="sScore">0</span></div>
    <div class="tile"><span class="lbl">Multiplier</span><span style="display:flex;align-items:flex-end"><span class="v disp" id="sMult" style="color:var(--sun)">×1</span><span class="pips" id="sPips"><i style="height:10px"></i><i style="height:15px"></i><i style="height:20px"></i><i style="height:25px"></i></span></span></div>
-   <div class="tile"><span class="lbl">Streak</span><span style="display:flex;align-items:baseline;gap:6px"><span class="v disp" id="sStreak">0</span><small style="color:var(--dim)">notes</small></span></div>
-   <div class="tile"><span class="lbl">On pitch</span><span class="v disp" id="sAcc" style="color:var(--hit)">–</span></div>
+   <div class="tile"><span class="lbl">Streak</span><span style="display:flex;align-items:baseline;gap:6px"><span class="v disp" id="sStreak">0</span><small style="color:var(--dim)" id="sStreakU">notes</small></span></div>
+   <div class="tile"><span class="lbl" id="sAccL">On pitch</span><span class="v disp" id="sAcc" style="color:var(--hit)">–</span></div>
    <div class="tile"><span class="lbl">Stars</span><span class="starsRow" id="sStars"></span><div class="mini"><i id="sStarBar"></i></div></div>
   </div>
   <div class="odRow"><span class="lbl" style="color:var(--sun)">Overdrive</span><button class="od" id="odBtn" aria-label="Use Overdrive"><span><i></i></span></button><span class="msg" id="odHint" style="margin:0;font-size:12px">Hit a whole gold phrase to fill it</span></div>
@@ -575,7 +575,7 @@ function newPlayer(p,i,song){
  const cfg=DIFF[p.diff]||DIFF.easy;
  return {i,name:p.name,color:p.color||PCOL[i],char:CHARS[p.char]||CHARS[0],diff:p.diff,cfg,dev:p.dev||'',mic:null,
   score:0,combo:0,best:0,mult:1,od:0,odUntil:-9,counts:{PERFECT:0,GREAT:0,GOOD:0,MISS:0},accSum:0,judged:0,idx:0,
-  n:song.notes.map(()=>({hit:0,res:null,on:false,segs:null})),pops:[],parts:[],trail:[],lineOk:{},voice:null,pos:null,lastPos:null,level:0,ref:null,act:null,actI:-1,
+  n:song.notes.map(()=>({hit:0,res:null,on:false,segs:null})),l:(song.lines||[]).map(()=>({on:0,tot:0,res:null,m:null})),pops:[],parts:[],trail:[],lineOk:{},voice:null,pos:null,lastPos:null,level:0,ref:null,act:null,actI:-1,
   heardF:0,noteF:0,lastHeard:-99,shift:0,rate:'',rateC:'#fff',rateT:-9}
 }
 async function play(def){
@@ -586,10 +586,13 @@ async function play(def){
  curDef=def;let song;try{lm.textContent='Loading song…';song=await def.make();lm.textContent=song.note||''}catch(e){lm.textContent=e.message||'Could not load that song.';lm.className='msg err';return}
  if(song.spotify){try{lm.textContent='Starting Spotify…';await spSDK();lm.textContent=''}catch(e){lm.textContent=e.message;lm.className='msg err';return}}
  const start=ctx.currentTime+1;
- S={song,start,done:false,lastT:null,paused:false,kLine:-2,players:party.map((p,i)=>newPlayer(p,i,song)),solo:party.length===1};
+ S={song,start,done:false,lastT:null,paused:false,kLine:-2,lm:{},players:party.map((p,i)=>newPlayer(p,i,song)),solo:party.length===1};
  for(const P of S.players)P.mic=prefs.mic?MICS[P.dev||'']:null;
  if(song.spotify){S.waiting=true;S.start=ctx.currentTime+9999;S.offset=song.offset||0}else scheduleGuide(song,start);
  if(song.buffer){const src=ctx.createBufferSource();src.buffer=song.buffer;src.connect(master);src.start(start);S.src=src}
+ if(song.lyricsMode){SR.words=[];srStart(song.lang)}
+ $('#sAccL').textContent=song.lyricsMode?'On the words':'On pitch';$('#sStreakU').textContent=song.lyricsMode?'lines':'notes';
+ $('#hudSolo .odRow').style.visibility=song.lyricsMode?'hidden':'';
  show('game');
  $('#hudSolo').classList.toggle('hidden',!S.solo);$('#hudParty').classList.toggle('hidden',S.solo);
  const sub=song.by+(prefs.mic?'':' · watch mode');
@@ -598,10 +601,10 @@ async function play(def){
  $('#l1').innerHTML='';$('#l2').textContent='';
  if(song.spotify){try{await spApi(`/me/player/play?device_id=${spDevice}`,{method:'PUT',body:JSON.stringify({uris:[song.spotify.uri]})})}catch(e){toMenu();spMsg('Could not start the song. '+e.message,true)}}
 }
-function stopAudio(){if(!S)return;if(S.song.spotify&&spPlayer)spPlayer.pause().catch(()=>{});try{S.guide.disconnect()}catch(e){}if(S.src)try{S.src.stop()}catch(e){}if(ctx&&ctx.state==='suspended')ctx.resume()}
+function stopAudio(){srStop();if(!S)return;if(S.song.spotify&&spPlayer)spPlayer.pause().catch(()=>{});try{S.guide.disconnect()}catch(e){}if(S.src)try{S.src.stop()}catch(e){}if(ctx&&ctx.state==='suspended')ctx.resume()}
 function toMenu(){stopAudio();S=null;$('#pause').classList.add('hidden');show('menu');renderSongs()}
-function pauseGame(){if(!S||S.done||S.paused)return;S.paused=true;if(S.song.spotify&&spPlayer)spPlayer.pause().catch(()=>{});if(ctx)ctx.suspend();$('#pause').classList.remove('hidden');$('#resume').focus()}
-function resumeGame(){if(!S||!S.paused)return;S.paused=false;$('#pause').classList.add('hidden');if(ctx)ctx.resume();if(S.song.spotify&&spPlayer)spPlayer.resume().catch(()=>{});S.lastT=null}
+function pauseGame(){if(!S||S.done||S.paused)return;S.paused=true;srStop();if(S.song.spotify&&spPlayer)spPlayer.pause().catch(()=>{});if(ctx)ctx.suspend();$('#pause').classList.remove('hidden');$('#resume').focus()}
+function resumeGame(){if(!S||!S.paused)return;S.paused=false;if(S.song.lyricsMode)srStart(S.song.lang);$('#pause').classList.add('hidden');if(ctx)ctx.resume();if(S.song.spotify&&spPlayer)spPlayer.resume().catch(()=>{});S.lastT=null}
 $('#pauseBtn1').addEventListener('click',pauseGame);$('#pauseBtn2').addEventListener('click',pauseGame);
 $('#resume').addEventListener('click',resumeGame);
 $('#quit').addEventListener('click',toMenu);
@@ -623,6 +626,7 @@ function judge(P,i,t){
  if(n.gold){P.lineOk[n.line]=(P.lineOk[n.line]??true)&&r!=='MISS';if(n.lastGold&&P.lineOk[n.line]){P.od=Math.min(1,P.od+.5);P.pops.push({txt:'+ Overdrive',c:'#FFD60A',t0:t+.15})}}
 }
 function update(t){
+ if(S.song.lyricsMode)return updateLyr(t);
  const dt=S.lastT==null?0:Math.min(.05,Math.max(0,t-S.lastT));S.lastT=t;
  const N=S.song.notes;
  for(const P of S.players){
@@ -652,7 +656,118 @@ function update(t){
  if(t>S.song.len&&!S.done){S.done=true;setTimeout(showResults,700)}
 }
 
+/* ---------- lyrics mode: playlist songs with no chart ---------- */
+// Timed lyrics come from LRCLIB (free, open lyrics database). Players are scored on singing along on their
+// own mic, plus the words the browser's speech recognition hears (shared by everyone in the room).
+const nwords=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9' ]+/g,' ').replace(/'/g,'').split(/\s+/).filter(Boolean);
+function parseLRC(txt){const out=[];
+ for(const raw of String(txt||'').split(/\r?\n/)){const tags=[...raw.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(!tags.length)continue;
+  const text=raw.replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim();for(const m of tags)out.push({t:+m[1]*60+parseFloat(m[2].replace(':','.')),text})}
+ return out.sort((a,b)=>a.t-b.t)}
+function guessLang(lines){
+ const es=new Set('que de la el y en mi tu no lo me te se es un una por con para yo como mas pero amor corazon quiero vida'.split(' ')),en=new Set('the you and i to my me it in is that on your love be for all oh baby'.split(' '));
+ let a=0,b=0;for(const l of lines)for(const w of l.key){if(es.has(w))a++;if(en.has(w))b++}return a>b*1.2?'es-ES':'en-US'}
+function lyrSong(tr,lrc){
+ const raw=parseLRC(lrc),lines=[];
+ raw.forEach((r,i)=>{if(!r.text)return;const nx=raw[i+1],end=Math.max(r.t+1,Math.min(nx?nx.t:r.t+6,r.t+9));
+  const ws=r.text.split(' '),dur=(end-r.t)*.9,tot=ws.reduce((a,w)=>a+w.length+1,0);let c=0;
+  const words=ws.map(w=>{const t0=r.t+c/tot*dur;c+=w.length+1;return{txt:w,t0,t1:r.t+c/tot*dur}});
+  const key=nwords(r.text),k2=key.filter(w=>w.length>1);lines.push({t:r.t,end,text:r.text,words,key:k2.length?k2:key})});
+ if(lines.length<3)throw new Error('The lyrics for “'+tr.name+'” aren’t timed, so it can’t be played yet.');
+ const last=lines[lines.length-1];
+ return{title:tr.name,by:tr.artist,lyricsMode:true,lines,lineWords:lines.map(l=>l.words),notes:[],len:Math.max((tr.ms||0)/1000,last.end+2),
+  spotify:{uri:tr.uri,id:tr.id},offset:0,lang:guessLang(lines)}}
+const cleanTitle=n=>String(n||'').replace(/\s*[-–]\s*(\d{4}\s*)?(remaster|live|radio edit|mono|stereo|single version|edit).*$/i,'').replace(/\s*\((?:[^)]*?)(remaster|version|edit|live)[^)]*\)/i,'').trim();
+async function lrclib(path){const u='https://lrclib.net/api/'+path;
+ let r;try{r=await fetch(u,{headers:{'Lrclib-Client':'PitchParty/1.0 (https://pitch-party-x88w.vercel.app)'}})}catch(e){r=await fetch(u)}
+ return r.ok?r.json():null}
+async function getLyrics(tr){
+ const k='pp-lyr-'+tr.id,c=jget(k,null);if(c&&(c.lrc||Date.now()-c.at<864e5))return c.lrc||null;
+ const name=cleanTitle(tr.name),artist=(tr.artist||'').split(', ')[0],dur=Math.round((tr.ms||0)/1000);
+ let lrc=null;
+ try{const j=await lrclib('get?'+new URLSearchParams({track_name:name,artist_name:artist,...(dur?{duration:String(dur)}:{})}));if(j&&j.syncedLyrics)lrc=j.syncedLyrics}catch(e){}
+ if(!lrc)try{const list=await lrclib('search?'+new URLSearchParams({track_name:name,artist_name:artist}))||[];
+  const syn=list.filter(x=>x&&x.syncedLyrics).sort((a,b)=>Math.abs((a.duration||0)-dur)-Math.abs((b.duration||0)-dur));if(syn[0])lrc=syn[0].syncedLyrics}catch(e){}
+ ls.set(k,JSON.stringify({lrc,at:Date.now()}));return lrc}
+function lyrDef(tr){return{title:tr.name,by:tr.artist,lyr:true,make:async()=>{
+ const lrc=await getLyrics(tr);if(!lrc)throw new Error('Couldn’t find timed lyrics for “'+tr.name+'”, so it can’t be played yet.');
+ return lyrSong(tr,lrc)}}}
+// speech recognition (Chrome, Edge, Safari): one shared listener on the default mic
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+const SR={rec:null,on:false,ok:false,words:[]};
+function srStart(lang){
+ if(!SRC||!prefs.mic||SR.blocked)return false;SR.on=true;SR.ok=true;
+ const r=new SRC();r.lang=lang||'en-US';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+ r.onresult=e=>{if(!S)return;SR.ok=true;const t=ctx.currentTime-S.start;
+  for(let i=e.resultIndex;i<e.results.length;i++)for(const w of nwords(e.results[i][0].transcript))SR.words.push({w,t});
+  if(SR.words.length>1500)SR.words.splice(0,SR.words.length-1500)};
+ r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){SR.on=false;SR.ok=false;SR.blocked=true}else if(e.error!=='no-speech'&&e.error!=='aborted')SR.ok=false};
+ r.onend=()=>{if(SR.on&&SR.rec===r&&S&&!S.done&&!S.paused)try{r.start()}catch(e){}};
+ SR.rec=r;try{r.start()}catch(e){SR.ok=false}return SR.ok}
+function srStop(){SR.on=false;const r=SR.rec;SR.rec=null;if(r)try{r.abort()}catch(e){}}
+const near=(a,b)=>{if(a===b)return true;if(a.length<4||b.length<4)return false;if(a.slice(0,5)===b.slice(0,5)&&a.length>5)return true;
+ if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;
+  if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1};
+function lineMatch(li){
+ if(S.lm[li]!=null)return S.lm[li];const l=S.song.lines[li];
+ const heard=SR.words.filter(x=>x.t>=l.t-.4&&x.t<=l.end+1.6).map(x=>x.w);
+ const hit=l.key.filter(w=>heard.some(h=>near(w,h))).length;return S.lm[li]=l.key.length?hit/l.key.length:0}
+const LYRW={just:0,easy:.5,medium:.65,hard:.8};
+function judgeLine(P,li,t){
+ const st=P.l[li],va=st.tot?Math.min(1,st.on/st.tot*1.6):0,w=LYRW[P.diff]??.5;
+ const m=prefs.mic&&SR.ok?lineMatch(li):null;st.m=m;
+ const f=!prefs.mic?.8+Math.random()*.2:m==null?va:va*((1-w)+w*m);
+ const r=f>=.8?'PERFECT':f>=.5?'GREAT':f>=.2?'GOOD':'MISS';st.res=r;
+ P.counts[r]++;P.accSum+=f;P.judged++;
+ if(r==='MISS')P.combo=0;else{P.combo++;P.best=Math.max(P.best,P.combo)}
+ P.mult=1+Math.min(3,Math.floor(P.combo/4));
+ const add=Math.round(PTS[r]*3*P.mult*P.cfg.pts);P.score+=add;
+ P.pops.push({txt:LBL[r],sub:add?'+'+add+(m!=null?' · '+Math.round(m*100)+'% of words':''):'',c:COL[r],t0:t});P.rate=LBL[r];P.rateC=COL[r];P.rateT=t;
+}
+function updateLyr(t){
+ const L=S.song.lines;
+ let li=-1;for(let i=0;i<L.length;i++){if(L[i].t>t)break;if(t<L[i].end){li=i;break}}
+ for(const P of S.players){
+  let voiced=false;
+  if(!prefs.mic){P.level=li>=0?.06+Math.abs(Math.sin(t*9+P.i))*.05:0;voiced=li>=0;P.voice=null}
+  else{const r=readVoice(P.mic);P.voice=r.midi;P.level=r.level;voiced=r.midi!=null||r.level>.02}
+  if(voiced)P.lastHeard=t;
+  if(li>=0){const st=P.l[li];st.tot++;if(voiced)st.on++;P.noteF++;if(voiced)P.heardF++}
+  P.trail.push({t,lv:Math.min(1,P.level*9),on:voiced&&li>=0});while(P.trail.length&&t-P.trail[0].t>3)P.trail.shift();
+  while(P.idx<L.length&&t>L[P.idx].end+1.7){judgeLine(P,P.idx,t);P.idx++}
+ }
+ if(t>S.song.len&&!S.done){while(S.players.some(P=>P.idx<L.length))for(const P of S.players)if(P.idx<L.length){judgeLine(P,P.idx,t);P.idx++}
+  S.done=true;setTimeout(showResults,700)}
+}
+function drawLyrLane(R,P,song,t,solo){
+ const px=R.x+Math.round(R.w*.22),pps=Math.max(60,R.w*.09*(prefs.zoom||1)),X=tt=>px+(tt-t)*pps,L=song.lines;
+ g.save();rrect(R.x,R.y,R.w,R.h,12);g.fillStyle='#0B0524';g.fill();g.strokeStyle='rgba(255,255,255,.1)';g.lineWidth=1;g.stroke();g.clip();
+ const bh=Math.max(22,Math.min(64,R.h*.42)),by=R.y+R.h*.18,fs=Math.round(Math.max(12,Math.min(20,bh*.42)));
+ for(let i=Math.max(0,P.idx-6);i<L.length;i++){const l=L[i],x0=X(l.t),x1=X(l.end);if(x0>R.x+R.w)break;if(x1<R.x)continue;
+  const st=P.l[i],now=t>=l.t&&t<l.end;
+  g.fillStyle=st.res?COL[st.res]+'40':now?'#8D7CFF':'rgba(141,124,255,.28)';rrect(x0+2,by,Math.max(6,x1-x0-4),bh,8);g.fill();
+  if(now){g.fillStyle='rgba(255,255,255,.18)';rrect(x0+2,by,Math.max(6,Math.min(x1-x0-4,(t-l.t)*pps)),bh,8);g.fill()}
+  g.save();g.beginPath();g.rect(x0+8,by,Math.max(0,x1-x0-16),bh);g.clip();g.fillStyle=st.res?'rgba(255,255,255,.55)':'#fff';g.font=`700 ${fs}px Rubik,sans-serif`;g.textAlign='left';g.fillText(l.text,x0+10,by+bh/2+fs*.36);g.restore()}
+ // your singing: a level trace under the lyric blocks, green while a line is on
+ const base=R.y+R.h-8,amp=Math.max(10,R.y+R.h-8-(by+bh+8));g.lineWidth=solo?3:2.5;let prev=null;
+ for(const tr of P.trail){if(prev&&tr.t-prev.t<.1){g.strokeStyle=tr.on?'#3DF59A':(solo?'rgba(255,255,255,.6)':P.color);line(X(prev.t),base-prev.lv*amp,X(tr.t),base-tr.lv*amp)}prev=tr}
+ g.strokeStyle='#fff';g.lineWidth=3;g.shadowColor='#fff';g.shadowBlur=12;line(px,R.y,px,R.y+R.h);g.shadowBlur=0;
+ P.pops=P.pops.filter(p=>t-p.t0<1.4);{const j=P.pops;P.pops=j.slice(-1)}
+ const pf=Math.round(Math.max(16,Math.min(30,R.h*.13)));
+ for(const p of P.pops){const a=t-p.t0,py=Math.min(R.y+R.h-pf*.7,by+bh+pf+6);g.globalAlpha=Math.max(0,1-a/1.4);g.fillStyle=p.c;g.font=`italic 400 ${pf}px Anton,Impact,sans-serif`;g.textAlign='left';
+  g.fillText(p.txt.toUpperCase(),px+14,py-a*8);if(p.sub){const w=g.measureText(p.txt.toUpperCase()).width;g.font=`800 ${Math.round(pf*.5)}px Rubik,sans-serif`;g.fillStyle='#fff';g.fillText(p.sub,px+24+w,py-a*8)}}
+ g.globalAlpha=1;
+ if(prefs.mic&&!S.waiting&&L[0]&&t>L[0].t&&t-P.lastHeard>4&&!S.done){
+  const msg=(solo?"Can't hear you — check ":"Can't hear "+P.name+' — check ')+devLabel(P.dev);g.font='800 '+Math.round(Math.max(13,Math.min(16,R.h*.09)))+'px Rubik,sans-serif';
+  const tw=g.measureText(msg).width,bx=px+30,bh2=Math.max(26,Math.min(36,R.h*.22)),by2=R.y+R.h-bh2-10;
+  g.fillStyle='#FF8A3D';rrect(bx,by2,Math.min(tw+28,R.x+R.w-bx-10),bh2,10);g.fill();g.fillStyle='#1B0F4D';g.textAlign='left';g.fillText(msg,bx+14,by2+bh2/2+5,R.x+R.w-bx-38)}
+ if(solo){g.font='600 12px Rubik,sans-serif';g.textAlign='right';g.fillStyle='rgba(205,190,255,.8)';
+  g.fillText(prefs.mic?(SR.ok?'Lyrics mode · scored on the words you sing':'Lyrics mode · scored on singing along (word check needs Chrome or Safari)'):'Lyrics mode · watch mode',R.x+R.w-12,R.y+R.h-10)}
+ g.restore();
+}
+
 /* ---------- drawing ---------- */
+const units=s=>Math.max(1,s.lyricsMode?s.lines.length:s.notes.length);
 const starsFor=a=>a>=.9?5:a>=.75?4:a>=.6?3:a>=.4?2:a>=.2?1:0;
 const STAR_AT=[0,.2,.4,.6,.75,.9,1];
 function lay(){
@@ -716,14 +831,15 @@ function drawLane(R,P,song,t,solo){
  g.restore();
 }
 function centerText(L,t){
- const N=S.song.notes,ft=N[0].t,top=L.lanes[0].y,bot=L.lanes[L.lanes.length-1].y+L.lanes[L.lanes.length-1].h,cy=(top+bot)/2;
+ const N=S.song.notes,ft=S.song.lyricsMode?S.song.lines[0].t:N[0].t,top=L.lanes[0].y,bot=L.lanes[L.lanes.length-1].y+L.lanes[L.lanes.length-1].h,cy=(top+bot)/2;
  let txt=null;if(S.waiting)txt='Starting Spotify…';else if(t<ft-.2){const k=Math.ceil(ft-.2-t);txt=k>3?'Get ready':String(k)}
  if(!txt)return;g.fillStyle='#fff';g.font=`italic 400 ${Math.min(72,W/9)}px Anton,Impact,sans-serif`;g.textAlign='center';g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=18;g.fillText(txt.toUpperCase(),W/2,cy+24);g.shadowBlur=0;
 }
 function kara(t){
  const sg=S.song,N=sg.notes;
- let cur=null;for(const n of N){if(n.t+n.dur>t-.05){cur=n;break}}
- const li=cur?cur.line:-1;
+ let li=-1;
+ if(sg.lyricsMode){for(let i=0;i<sg.lines.length;i++)if(sg.lines[i].end>t-.05){li=i;break}}
+ else{for(const n of N){if(n.t+n.dur>t-.05){li=n.line;break}}}
  if(li!==S.kLine){S.kLine=li;const ws=sg.lineWords[li]||[];
   $('#l1').innerHTML=ws.length?ws.map((w,k)=>`<span data-k="${k}">${esc(w.txt)}</span>`).join(' '):'♪';
   $('#l2').textContent=(sg.lineWords[li+1]||[]).map(w=>w.txt).join(' ')}
@@ -743,14 +859,14 @@ function hudSolo(t){
  $$('#sPips i').forEach((el,k)=>el.classList.toggle('on',k<P.mult));
  $('#sStreak').textContent=P.combo;
  const a=accOf(P);$('#sAcc').textContent=pctTxt(P);$('#sAcc').style.color=a==null||a>=.75?'#3DF59A':a>=.5?'#FFD60A':'#FF8A3D';
- const sa=P.accSum/N.length,st=starsFor(sa);if(st!==P.stars){P.stars=st;$('#sStars').innerHTML=starHTML(st)}
+ const sa=P.accSum/units(S.song),st=starsFor(sa);if(st!==P.stars){P.stars=st;$('#sStars').innerHTML=starHTML(st)}
  $('#sStarBar').style.width=(st>=5?100:Math.max(0,Math.min(100,(sa-STAR_AT[st])/(STAR_AT[st+1]-STAR_AT[st])*100)))+'%';
  $('#sProg').style.width=Math.max(0,Math.min(100,t/S.song.len*100))+'%';
  const live=t<P.odUntil,ob=$('#odBtn');ob.querySelector('i').style.width=(live?(P.odUntil-t)/16*100:P.od*100)+'%';ob.classList.toggle('ready',P.od>=.5&&!live);
  $('#odHint').textContent=live?'OVERDRIVE · double points!':P.od>=.5?'Ready! Press Space or tap the bar':'Hit a whole gold phrase to fill it';
 }
 function buildCards(){
- $('#cards').innerHTML=S.players.map(P=>`<section class="pcard" aria-label="${esc(P.name)}"><div class="h"><span class="dot" style="background:${P.color};width:26px;height:26px;font-size:13px">${esc(initial(P.name))}</span><b>${esc(P.name)} <span style="font-weight:500;color:var(--dim)">· ${esc(P.char.name)}</span></b><span class="rate disp"></span><span class="scMini disp">0</span></div><span class="sc disp">0</span><div class="st"><span><small>MULTI</small><em style="font-style:normal;color:var(--sun)" data-m>×1</em></span><span><small>STREAK</small><em style="font-style:normal" data-s>0</em></span><span><small>ON PITCH</small><em style="font-style:normal" data-a>–</em></span></div><div class="odm"><i></i></div></section>`).join('');
+ $('#cards').innerHTML=S.players.map(P=>`<section class="pcard" aria-label="${esc(P.name)}"><div class="h"><span class="dot" style="background:${P.color};width:26px;height:26px;font-size:13px">${esc(initial(P.name))}</span><b>${esc(P.name)} <span style="font-weight:500;color:var(--dim)">· ${esc(P.char.name)}</span></b><span class="rate disp"></span><span class="scMini disp">0</span></div><span class="sc disp">0</span><div class="st"><span><small>MULTI</small><em style="font-style:normal;color:var(--sun)" data-m>×1</em></span><span><small>STREAK</small><em style="font-style:normal" data-s>0</em></span><span><small>${S.song.lyricsMode?'WORDS':'ON PITCH'}</small><em style="font-style:normal" data-a>–</em></span></div><div class="odm"><i></i></div></section>`).join('');
 }
 function hudParty(t,L){
  let tot=0;const cards=$('#cards').children;
@@ -774,7 +890,7 @@ function frame(){
  if(S&&G.screen==='game'){
   const t=ctx.currentTime-S.start;if(!S.done&&!S.paused)update(t);
   g.fillStyle='#140A3A';g.fillRect(0,0,W,H);
-  const L=lay();S.players.forEach((P,i)=>drawLane(L.lanes[i],P,S.song,t,S.solo));centerText(L,t);
+  const L=lay();S.players.forEach((P,i)=>(S.song.lyricsMode?drawLyrLane:drawLane)(L.lanes[i],P,S.song,t,S.solo));centerText(L,t);
   kara(t);if(S.solo)hudSolo(t);else hudParty(t,L);
  }
  if(!$('#settings').classList.contains('hidden'))setMeter();
@@ -784,7 +900,7 @@ requestAnimationFrame(frame);
 /* ---------- results ---------- */
 function showResults(){
  if(!S)return;stopAudio();
- const N=S.song.notes.length,key=S.song.title,ranked=[...S.players].sort((a,b)=>b.score-a.score);
+ const N=units(S.song),key=S.song.title,ranked=[...S.players].sort((a,b)=>b.score-a.score);
  if(prefs.mic){for(const P of S.players){(board[key]=board[key]||[]).push({name:P.name,score:P.score,acc:Math.round(P.accSum/N*100)})}
   board[key].sort((a,b)=>b.score-a.score);board[key]=board[key].slice(0,10);saveBoard();
   if(G.sess){for(const P of S.players){const T=G.sess.tot[P.name]||(G.sess.tot[P.name]={score:0,songs:0});T.score+=P.score;T.songs++}G.sess.songs=(G.sess.songs||0)+1;saveSess()}}
@@ -794,7 +910,7 @@ function showResults(){
  $('#rRows').innerHTML=ranked.map((P,i)=>{const acc=P.accSum/N,st=starsFor(acc);
   return `<div class="resRow${i===0&&!S.solo?' win':''}"><span class="rank disp" style="background:${P.color};color:#0D0726">${i+1}</span>
   <div style="display:flex;flex-direction:column;gap:6px;min-width:0"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:20px">${esc(P.name)}</b><span style="color:var(--dim)">as ${esc(P.char.name)} · ${esc(P.cfg.label)}</span><span class="starsRow">${starHTML(st)}</span></div>
-  <div class="stats"><span><b>${Math.round(acc*100)}%</b>in tune</span><span><b>${P.noteF?Math.round(P.heardF/P.noteF*100):0}%</b>mic heard you</span><span><b>${P.best}</b>best streak</span><span><b>${P.counts.MISS}</b>missed</span>${G.sess&&G.sess.tot[P.name]&&!S.solo?`<span><b>${G.sess.tot[P.name].score.toLocaleString('en-US')}</b>party total</span>`:''}</div></div>
+  <div class="stats"><span><b>${Math.round(acc*100)}%</b>${S.song.lyricsMode?'on the words':'in tune'}</span><span><b>${P.noteF?Math.round(P.heardF/P.noteF*100):0}%</b>mic heard you</span><span><b>${P.best}</b>best streak</span><span><b>${P.counts.MISS}</b>${S.song.lyricsMode?'lines missed':'missed'}</span>${G.sess&&G.sess.tot[P.name]&&!S.solo?`<span><b>${G.sess.tot[P.name].score.toLocaleString('en-US')}</b>party total</span>`:''}</div></div>
   <span class="big disp">${P.score.toLocaleString('en-US')}</span></div>`}).join('');
  $('#rNote').textContent=prefs.mic?'Scores saved to the family leaderboard.':'Watch mode: scores are not saved. Turn the mic on in Settings to compete.';
  show('results');$('#again').focus();
@@ -946,6 +1062,7 @@ function buildItems(){
  const out=[],used=new Set(),repo=t=>SONGS.find(x=>x.entry&&sameSong(x.entry,t));
  for(const s of SONGS){const t=SPS.tracks.find(t=>sameSong(s.entry,t));if(t)used.add(t.id);
   out.push({key:'lib:'+s.entry.file,title:s.title,by:s.by,src:'',def:s,entry:s.entry,img:t&&t.img,big:t&&t.big})}
+ for(const t of SPS.tracks)if(!used.has(t.id)){used.add(t.id);out.push({key:'sp:'+t.id,title:t.name,by:t.artist,src:'LYRICS',def:lyrDef(t),track:t,img:t.img,big:t.big,lyr:true})}
  return out;
 }
 const artHTML=(it,big)=>{const im=big?(it.big||it.img):it.img;return im?`<img class="art" src="${esc(im)}" alt="">`:`<span class="art" aria-hidden="true" style="background:${artCol(it.title)}">${esc(initial(it.title))}</span>`};
@@ -962,7 +1079,7 @@ async function renderHero(){
  if(!it){h.innerHTML='<p class="empty">No songs yet.</p>';return}
  const best=board[it.title]&&board[it.title][0];
  h.innerHTML=`<div class="heroArt">${artHTML(it,true)}</div>
-  <div style="display:flex;flex-direction:column;gap:4px;max-width:100%"><h1 class="disp">${esc(it.title)}</h1><span style="font-size:17px;color:var(--dim)">${esc(it.by)}<span id="hLen"></span></span></div>
+  <div style="display:flex;flex-direction:column;gap:4px;max-width:100%"><h1 class="disp">${esc(it.title)}</h1><span style="font-size:17px;color:var(--dim)">${esc(it.by)}<span id="hLen">${it.track&&it.track.ms?' · '+mmss(it.track.ms/1000):''}</span></span>${it.lyr?'<span style="font-size:14px;font-weight:700;color:var(--sun)">Lyrics mode · no chart yet, so you\'re scored on singing the words</span>':''}</div>
   <div class="intensity"><span class="lbl">Vocal intensity</span><span id="hLvl" aria-label="unknown">${'<i></i>'.repeat(5)}</span></div>
   ${it.def?`<button class="go slant disp bigPlay" id="playBtn">Play</button>`:`<button class="go slant disp bigPlay" disabled>No chart yet</button><span class="msg" style="margin:0">This song isn't playable until its chart is added to the songs folder.</span>`}
   <span style="font-size:13px;color:var(--dim)">${best?'Best: '+esc(best.name)+' · '+best.score.toLocaleString('en-US'):'Not played yet'}</span>`;
