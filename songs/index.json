@@ -2,41 +2,73 @@
  {
   "file": "ABBA - Mamma Mia.txt",
   "title": "Mamma Mia",
-  "artist": "ABBA"
+  "artist": "ABBA",
+  "spotify": "spotify:track:2TxCwUlqaOH3TIyJqGgR91"
  },
  {
   "file": "Carlos Vives & Shakira - La bicicleta.txt",
   "title": "La bicicleta",
-  "artist": "Carlos Vives & Shakira"
+  "artist": "Carlos Vives & Shakira",
+  "spotify": "spotify:track:0sXvAOmXgjR2QUqLK1MltU"
  },
  {
   "file": "Celia Cruz - La vida es un carnaval.txt",
   "title": "La vida es un carnaval",
-  "artist": "Celia Cruz"
+  "artist": "Celia Cruz",
+  "spotify": "spotify:track:1BwrMGGhPA6GarWIYaFrW8"
  },
  {
   "file": "Juanes - A Dios le pido.txt",
   "title": "A Dios le pido",
-  "artist": "Juanes"
+  "artist": "Juanes",
+  "spotify": "spotify:track:129lYDVKnWtlJc2PZJviuA"
+ },
+ {
+  "file": "Juanes - La camisa negra.txt",
+  "title": "La camisa negra",
+  "artist": "Juanes",
+  "spotify": "spotify:track:2EM9zpAc7PVeoAydmbfVIL"
+ },
+ {
+  "file": "KPop Demon Hunters (Saja Boys) - Soda Pop.txt",
+  "title": "Soda Pop",
+  "artist": "KPop Demon Hunters (Saja Boys)",
+  "spotify": "spotify:track:02sy7FAs8dkDNYsHp4Ul3f"
+ },
+ {
+  "file": "Maroon 5 - This Love.txt",
+  "title": "This Love",
+  "artist": "Maroon 5",
+  "spotify": "spotify:track:6ECp64rv50XVz93WvxXMGF"
+ },
+ {
+  "file": "Maroon 5 - Misery.txt",
+  "title": "Misery",
+  "artist": "Maroon 5",
+  "spotify": "spotify:track:6KBYk8OFtod7brGuZ3Y67q"
  },
  {
   "file": "Olivia Rodrigo - drop dead.txt",
   "title": "drop dead",
-  "artist": "Olivia Rodrigo"
+  "artist": "Olivia Rodrigo",
+  "spotify": "spotify:track:0yO9QD2Ga7eUzqnNYsSSPo"
  },
  {
   "file": "Rihanna feat. Jay-Z - Umbrella.txt",
   "title": "Umbrella",
-  "artist": "Rihanna feat. Jay-Z"
+  "artist": "Rihanna feat. Jay-Z",
+  "spotify": "spotify:track:49FYlytm3dAAraYgpoJZux"
  },
  {
   "file": "Sabrina Carpenter - because i liked a boy.txt",
   "title": "because i liked a boy",
-  "artist": "Sabrina Carpenter"
+  "artist": "Sabrina Carpenter",
+  "spotify": "spotify:track:32FhTAAjKZaBein150o3Px"
  },
  {
   "file": "Shakira - Ojos así.txt",
   "title": "Ojos así",
-  "artist": "Shakira"
+  "artist": "Shakira",
+  "spotify": "spotify:track:4EDfdYJ7mqXRoWAqzF1PVO"
  }
 ]
