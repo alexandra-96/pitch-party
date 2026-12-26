@@ -426,8 +426,9 @@ function finalize(s){
  const order=[],map=new Map();
  for(const n of s.notes){if(!map.has(n.line)){map.set(n.line,order.length);order.push([])}n.line=map.get(n.line);order[n.line].push(n)}
  s.lineList=order;
+ const nosp=!s.notes.some(n=>/\s/.test(n.txt)); // chart has no word breaks: show each syllable apart rather than glued
  s.words=[];s.lineWords=order.map((ln,li)=>{const ws=[];let w=null;
-  for(const n of ln){const raw=n.txt;if(!w||/^\s/.test(raw)||(w.end&&raw.trim())){w={txt:'',t0:n.t,t1:n.t+n.dur,notes:[],line:li,end:false};ws.push(w)}
+  for(const n of ln){const raw=n.txt;if(!w||/^\s/.test(raw)||(w.end&&raw.trim())||(nosp&&raw.trim()&&w.txt)){w={txt:'',t0:n.t,t1:n.t+n.dur,notes:[],line:li,end:false};ws.push(w)}
    w.txt+=raw.trim();w.t1=n.t+n.dur;w.notes.push(n);if(/\s$/.test(raw))w.end=true}
   const out=ws.filter(x=>x.txt);s.words.push(...out);return out});
  for(const ln of order){const gl=ln.filter(n=>n.gold);if(gl.length)gl[gl.length-1].lastGold=true}
